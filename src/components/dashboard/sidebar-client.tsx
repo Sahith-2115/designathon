@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { Badge } from '@/components/ui/badge'
 import {
     LayoutDashboard,
     BrainCircuit,
@@ -20,15 +21,17 @@ import {
     Menu,
     X,
     ChevronRight,
+    UserCircle,
 } from 'lucide-react'
+import { Logo } from '@/components/shared/logo'
 
 const NAV_LINKS = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/skills', label: 'Skill Analysis', icon: BrainCircuit },
     { href: '/dashboard/roadmap', label: 'My Roadmap', icon: Map },
-    { href: '/dashboard/jobs', label: 'Job Matches', icon: Briefcase },
-    { href: '/dashboard/mentors', label: 'Mentorship', icon: Users },
-    { href: '/dashboard/profile', label: 'Profile', icon: UserCircle2 },
+    { href: '/dashboard/jobs', label: 'Matched Jobs', icon: Briefcase },
+    { href: '/dashboard/mentorship', label: 'Mentorship', icon: Users },
+    { href: '/dashboard/profile', label: 'My Profile', icon: UserCircle },
 ]
 
 interface SidebarContentProps {
@@ -56,15 +59,9 @@ function SidebarContent({
         <div className="flex h-full flex-col">
             {/* Logo */}
             <div className="flex items-center justify-between border-b border-[oklch(0.93_0.02_280)] px-5 py-4">
-                <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)] shadow">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-white">
-                            <path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor" />
-                            <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                    </div>
-                    <span className="text-base font-bold tracking-tight text-[oklch(0.2_0.05_280)]">ReEntry</span>
-                </div>
+                <Link href="/" className="flex items-center">
+                    <Logo size="md" />
+                </Link>
                 {onClose && (
                     <button onClick={onClose} className="text-[oklch(0.6_0.03_280)] hover:text-[oklch(0.3_0.05_280)]">
                         <X className="h-5 w-5" />
@@ -97,7 +94,12 @@ function SidebarContent({
                                     isActive ? 'text-[oklch(0.55_0.22_300)]' : 'text-[oklch(0.6_0.05_280)] group-hover:text-[oklch(0.45_0.1_300)]'
                                 )}
                             />
-                            {label}
+                            <div className="flex-1 flex items-center justify-between">
+                                {label}
+                                {label === 'My Roadmap' && (
+                                    <Badge variant="secondary" className="text-[10px] h-4.5 px-1.5 ml-2">40%</Badge>
+                                )}
+                            </div>
                             {isActive && (
                                 <ChevronRight className="ml-auto h-3 w-3 text-[oklch(0.55_0.22_300)]" />
                             )}
@@ -176,15 +178,9 @@ export function DashboardSidebarClient({
 
             {/* Mobile top bar */}
             <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-[oklch(0.93_0.02_280)] bg-white/90 px-4 py-3 backdrop-blur-md md:hidden">
-                <div className="flex items-center gap-2">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)]">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-white">
-                            <path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor" />
-                            <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                    </div>
-                    <span className="text-sm font-bold text-[oklch(0.2_0.05_280)]">ReEntry</span>
-                </div>
+                <Link href="/" className="flex items-center">
+                    <Logo size="sm" />
+                </Link>
 
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                     <SheetTrigger asChild>

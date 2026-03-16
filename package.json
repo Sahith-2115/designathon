@@ -6,12 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed-roadmap": "npx ts-node --project tsconfig.json src/scripts/seed-roadmap.ts",
+    "seed-mentors": "npx ts-node --project tsconfig.json src/scripts/seed-mentors.ts",
+    "seed-demo": "npx ts-node --project tsconfig.json src/scripts/seed-demo-data.ts"
   },
   "dependencies": {
+    "@google-cloud/vertexai": "^1.10.0",
     "@google/generative-ai": "^0.24.1",
     "@hookform/resolvers": "^5.2.2",
     "@langchain/google-genai": "^2.1.25",
+    "@radix-ui/react-alert-dialog": "^1.1.15",
     "@supabase/auth-helpers-nextjs": "^0.15.0",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.99.1",
@@ -25,6 +30,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "google-auth-library": "^10.6.1",
     "inngest": "^3.52.6",
     "langchain": "^1.2.32",
     "lucide-react": "^0.577.0",

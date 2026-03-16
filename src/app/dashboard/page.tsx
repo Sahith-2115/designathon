@@ -1,94 +1,82 @@
 import { createClient } from '@/lib/supabase/server'
-import { Sparkles, TrendingUp, BookOpen, Briefcase } from 'lucide-react'
+import { DashboardClient } from '@/app/dashboard/dashboard-client'
+import { redirect } from 'next/navigation'
+import { matchMentors } from '@/lib/mentor-matcher'
+
+export const dynamic = "force-dynamic"
 
 export default async function DashboardPage() {
     const supabase = await createClient()
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
+    const { data: { user } } = await supabase.auth.getUser()
 
-    const { data: profile } = user
-        ? await supabase.from('profiles').select('full_name, target_role, industry').eq('id', user.id).single()
-        : { data: null }
+    if (!user) redirect("/login")
 
-    const firstName = profile?.full_name?.split(' ')[0] ?? 'there'
+    // Run all dashboard data fetches in parallel
+    const [
+        { data: profile },
+        { data: report },
+        { data: learningPaths },
+        { data: snapshots },
+        { data: applications },
+        { data: mentorSessions },
+        { data: jobApps }
+    ] = await Promise.all([
+        supabase.from('profiles').select('full_name, target_role').eq('id', user.id).single(),
+        supabase.from('skill_gap_reports').select('*').eq('user_id', user.id).order('generated_at', { ascending: false }).limit(1).single(),
+        supabase.from('learning_paths').select('*').eq('user_id', user.id),
+        supabase.from('progress_snapshots').select('*').eq('user_id', user.id).order('snapshot_date', { ascending: false }).limit(8),
+        supabase.from('job_applications').select('*').eq('user_id', user.id),
+        supabase.from('mentor_sessions').select('*', { count: 'exact', head: true }).eq('user_id', user.id).in('status', ['pending', 'confirmed']),
+        // Fetch job match metrics with detailed job info
+        supabase
+            .from('job_applications')
+            .select(`
+                id,
+                match_score,
+                status,
+                jobs (
+                    id,
+                    title,
+                    location,
+                    work_mode,
+                    employers (name)
+                )
+            `)
+            .eq('user_id', user.id)
+            .order('match_score', { ascending: false })
+    ])
 
-    const STAT_CARDS = [
-        { label: 'Readiness Score', value: '–', sub: 'Complete your assessment', icon: TrendingUp, color: 'oklch(0.55_0.22_300)' },
-        { label: 'Skills Mapped', value: '–', sub: 'Skills analysis pending', icon: Sparkles, color: 'oklch(0.55_0.22_260)' },
-        { label: 'Roadmap Items', value: '–', sub: 'Generate your roadmap', icon: BookOpen, color: 'oklch(0.5_0.18_200)' },
-        { label: 'Job Matches', value: '–', sub: 'Matches loading soon', icon: Briefcase, color: 'oklch(0.5_0.18_150)' },
-    ]
+    const matchedMentors = await matchMentors(user.id, supabase)
+
+    // Simulate high matches logic (> 70% confidence interval)
+    const highMatchesCount = jobApps?.filter(app => app.match_score > 70).length || 0
+    const top3Matches = (jobApps as any[])?.slice(0, 3)?.map((app: any) => {
+        const empName = Array.isArray(app.jobs?.employers) ? app.jobs?.employers[0]?.name : app.jobs?.employers?.name
+        return {
+            id: app.id,
+            job_id: app.jobs?.id,
+            title: app.jobs?.title,
+            company: empName,
+            location: app.jobs?.location,
+            mode: app.jobs?.work_mode,
+            score: app.match_score
+        }
+    }) || []
+
+    // Recommended Mentors
+    const recommendedMentors = matchedMentors.slice(0, 2)
 
     return (
-        <div className="min-h-screen p-6 md:p-8">
-            {/* Welcome header */}
-            <div className="mb-8">
-                <h1 className="text-2xl font-bold text-[oklch(0.2_0.05_280)]">
-                    Welcome back, {firstName} 👋
-                </h1>
-                <p className="mt-1 text-sm text-[oklch(0.55_0.03_280)]">
-                    {profile?.target_role
-                        ? `Your journey to ${profile.target_role} continues here.`
-                        : 'Your career comeback dashboard is ready.'}
-                </p>
-            </div>
-
-            {/* Stats grid */}
-            <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {STAT_CARDS.map((card) => {
-                    const Icon = card.icon
-                    return (
-                        <div
-                            key={card.label}
-                            className="rounded-xl border border-[oklch(0.92_0.02_280)] bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
-                        >
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <p className="text-xs font-medium text-[oklch(0.6_0.03_280)]">{card.label}</p>
-                                    <p className="mt-1 text-3xl font-bold text-[oklch(0.2_0.05_280)]">{card.value}</p>
-                                    <p className="mt-1 text-xs text-[oklch(0.65_0.03_280)]">{card.sub}</p>
-                                </div>
-                                <div
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-                                    style={{ background: `${card.color}22` }}
-                                >
-                                    <Icon className="h-5 w-5" style={{ color: card.color }} />
-                                </div>
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
-
-            {/* Getting started panel */}
-            <div className="rounded-2xl border border-[oklch(0.88_0.08_300)] bg-gradient-to-br from-[oklch(0.97_0.04_300)] to-[oklch(0.97_0.03_260)] p-7">
-                <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)] shadow-lg shadow-[oklch(0.55_0.22_300/0.3)]">
-                        <Sparkles className="h-6 w-6 text-white" />
-                    </div>
-                    <div>
-                        <h2 className="text-base font-semibold text-[oklch(0.25_0.08_280)]">
-                            Your profile is live — AI is working in the background
-                        </h2>
-                        <p className="mt-1 text-sm text-[oklch(0.5_0.05_280)]">
-                            ReEntry is analysing your career break activities and mapping them to professional skills.
-                            In a few moments, your Skill Analysis page will show the results — including skills you
-                            didn&apos;t even know you had.
-                        </p>
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            {['Run Skill Gap Analysis →', 'Browse Job Matches →', 'Find a Mentor →'].map((cta) => (
-                                <span
-                                    key={cta}
-                                    className="rounded-full border border-[oklch(0.85_0.1_300)] bg-white px-4 py-1.5 text-xs font-semibold text-[oklch(0.45_0.15_300)] shadow-sm hover:bg-[oklch(0.97_0.04_300)] cursor-pointer transition-colors"
-                                >
-                                    {cta}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <DashboardClient
+            profile={profile}
+            latestReport={report}
+            learningPaths={learningPaths || []}
+            snapshots={(snapshots || []).reverse()} // Chronological for the chart
+            applications={applications || []}
+            upcomingSessionsCount={(mentorSessions as any)?.count || 0}
+            highMatchesCount={highMatchesCount} // Pass the count
+            topMatches={top3Matches} // Pass the top 3 matches
+            recommendedMentors={recommendedMentors}
+        />
     )
 }

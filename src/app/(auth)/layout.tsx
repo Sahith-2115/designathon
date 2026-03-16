@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Logo } from '@/components/shared/logo'
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
     return (
@@ -18,22 +19,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
             <div className="relative z-10 w-full max-w-md px-4">
                 {/* Logo */}
-                <div className="mb-8 flex flex-col items-center gap-2">
-                    <div className="flex items-center gap-2">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)] shadow-lg">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-white">
-                                <path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor" />
-                                <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                            </svg>
-                        </div>
-                        <span className="text-xl font-bold tracking-tight text-[oklch(0.2_0.05_280)]">
-                            ReEntry
-                        </span>
-                    </div>
-                    <p className="text-sm text-[oklch(0.55_0.03_280)]">
-                        Your career comeback starts here
-                    </p>
-                </div>
+                <Logo size="lg" showSubtext className="mb-8" />
                 {children}
             </div>
         </div>

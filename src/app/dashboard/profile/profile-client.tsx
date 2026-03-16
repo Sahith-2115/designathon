@@ -19,7 +19,12 @@ import {
 import {
     LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
-import { Loader2, Save, User } from 'lucide-react'
+import { 
+    Loader2, Save, User, Edit2, X, 
+    Calendar, Mail, ShieldAlert, LogOut,
+    ArrowRight
+} from 'lucide-react'
+import { useRouter } from 'next/navigation'
 
 const profileSchema = z.object({
     full_name: z.string().min(2, 'Name required'),
@@ -65,6 +70,8 @@ interface ProfileClientProps {
 
 export function ProfileClient({ profile, userEmail, snapshots }: ProfileClientProps) {
     const [isPending, startTransition] = useTransition()
+    const [isEditing, setIsEditing] = useState(false)
+    const router = useRouter()
 
     const {
         register,
@@ -72,6 +79,7 @@ export function ProfileClient({ profile, userEmail, snapshots }: ProfileClientPr
         watch,
         setValue,
         formState: { errors },
+        reset
     } = useForm<ProfileValues>({
         resolver: zodResolver(profileSchema),
         defaultValues: {
@@ -84,8 +92,14 @@ export function ProfileClient({ profile, userEmail, snapshots }: ProfileClientPr
         },
     })
 
-    const watchedName = watch('full_name')
+    const watchedValues = watch()
+    const watchedName = watchedValues.full_name
     const initials = watchedName?.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'U'
+
+    function handleCancel() {
+        reset()
+        setIsEditing(false)
+    }
 
     function onSubmit(values: ProfileValues) {
         startTransition(async () => {
@@ -99,14 +113,23 @@ export function ProfileClient({ profile, userEmail, snapshots }: ProfileClientPr
                 toast.error(error.message)
             } else {
                 toast.success('Profile saved!')
+                setIsEditing(false)
+                router.refresh()
             }
         })
+    }
+
+    async function handleSignOut() {
+        const supabase = createClient()
+        await supabase.auth.signOut()
+        toast.success('Signed out')
+        router.push('/login')
+        router.refresh()
     }
 
     const chartData = snapshots.map((s) => ({
         date: new Date(s.snapshot_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
         Readiness: s.overall_readiness ?? 0,
-        Skills: s.skills_score ?? 0,
         Confidence: s.confidence_score ?? 0,
     }))
 
@@ -116,137 +139,269 @@ export function ProfileClient({ profile, userEmail, snapshots }: ProfileClientPr
     const completeness = Math.round((filledCount / fields.length) * 100)
 
     return (
-        <div className="min-h-screen p-6 md:p-8">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-[oklch(0.2_0.05_280)]">My Profile</h1>
-                <p className="mt-1 text-sm text-[oklch(0.55_0.03_280)]">Manage your comeback profile and track your journey</p>
+        <div className="min-h-screen p-6 md:p-8 space-y-8 max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">My Profile</h1>
+                    <p className="mt-1 text-slate-500 font-medium">Manage your comeback profile and track your journey</p>
+                </div>
+                {!isEditing && (
+                    <Button 
+                        onClick={() => setIsEditing(true)}
+                        className="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold rounded-xl border-none shadow-none h-11 px-6 transition-all active:scale-95"
+                    >
+                        <Edit2 className="h-4 w-4 mr-2" />
+                        Edit Profile
+                    </Button>
+                )}
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-3">
-                {/* Left: avatar + completeness */}
-                <div className="space-y-4">
-                    <div className="flex flex-col items-center gap-4 rounded-2xl border border-[oklch(0.92_0.02_280)] bg-white p-6 text-center">
-                        <Avatar className="h-20 w-20 border-4 border-[oklch(0.88_0.08_300)] shadow-lg">
-                            <AvatarFallback className="bg-gradient-to-br from-[oklch(0.75_0.15_300)] to-[oklch(0.65_0.2_260)] text-2xl font-bold text-white">
+            <div className="grid gap-8 lg:grid-cols-3">
+                {/* Left Column */}
+                <div className="space-y-6">
+                    {/* Avatar Card */}
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 text-center space-y-6">
+                        <Avatar className="h-24 w-24 border-4 border-indigo-50 mx-auto shadow-xl">
+                            <AvatarFallback className="bg-gradient-to-br from-indigo-600 to-blue-600 text-3xl font-black text-white">
                                 {initials}
                             </AvatarFallback>
                         </Avatar>
                         <div>
-                            <p className="font-bold text-[oklch(0.25_0.05_280)]">{watchedName || 'Your Name'}</p>
-                            <p className="text-xs text-[oklch(0.6_0.03_280)]">{userEmail}</p>
+                            <h2 className="text-xl font-black text-slate-900">{profile?.full_name}</h2>
+                            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">{profile?.target_role}</p>
                         </div>
-                        <div className="w-full">
-                            <div className="mb-1 flex justify-between text-xs">
-                                <span className="text-[oklch(0.55_0.03_280)]">Profile completeness</span>
-                                <span className="font-bold text-[oklch(0.45_0.18_300)]">{completeness}%</span>
-                            </div>
-                            <Progress value={completeness} className="h-2" />
+                        <div className="space-y-2">
+                             <div className="flex justify-between text-xs font-bold font-sans">
+                                <span className="text-slate-400 uppercase tracking-widest">Strength Score</span>
+                                <span className="text-indigo-600">{completeness}%</span>
+                             </div>
+                             <Progress value={completeness} className="h-2.5 bg-indigo-50" />
                         </div>
                     </div>
 
-                    {/* Quick stats */}
-                    <div className="rounded-2xl border border-[oklch(0.92_0.02_280)] bg-white p-5">
-                        <h3 className="mb-3 text-sm font-semibold text-[oklch(0.35_0.05_280)]">Career Snapshot</h3>
-                        <div className="space-y-2 text-xs text-[oklch(0.55_0.03_280)]">
-                            {profile?.last_role && <div className="flex justify-between"><span>Last role</span><span className="font-medium text-[oklch(0.35_0.05_280)]">{profile.last_role}</span></div>}
-                            {profile?.industry && <div className="flex justify-between"><span>Industry</span><span className="font-medium text-[oklch(0.35_0.05_280)]">{profile.industry}</span></div>}
-                            {profile?.years_experience && <div className="flex justify-between"><span>Experience</span><span className="font-medium text-[oklch(0.35_0.05_280)]">{profile.years_experience}</span></div>}
-                            {profile?.break_duration && <div className="flex justify-between"><span>Break length</span><span className="font-medium text-[oklch(0.35_0.05_280)]">{profile.break_duration}</span></div>}
-                            {profile?.target_role && <div className="flex justify-between"><span>Target role</span><span className="font-medium text-[oklch(0.35_0.05_280)] max-w-[120px] truncate text-right">{profile.target_role}</span></div>}
+                    {/* Account Section */}
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 space-y-6">
+                        <h3 className="text-xs font-black text-slate-900 uppercase tracking-[0.2em] border-b border-slate-50 pb-4">Account Details</h3>
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400">
+                                    <Mail className="h-5 w-5" />
+                                </div>
+                                <div className="overflow-hidden">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email</p>
+                                    <p className="text-sm font-bold text-slate-700 truncate">{userEmail}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400">
+                                    <Calendar className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Joined</p>
+                                    <p className="text-sm font-bold text-slate-700">March 2026</p>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+
+                    {/* Quick Links */}
+                    <div className="bg-indigo-600 rounded-[2.5rem] p-8 text-white space-y-6 shadow-xl shadow-indigo-100">
+                        <div className="space-y-2">
+                            <h3 className="text-lg font-black">Readiness Score</h3>
+                            <p className="text-indigo-100 text-sm font-medium leading-relaxed">
+                                Keep your skills and confidence data current for better job matches.
+                            </p>
+                        </div>
+                        <Button 
+                            variant="secondary"
+                            className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold h-12 rounded-xl flex items-center justify-center gap-2"
+                            onClick={() => router.push('/dashboard/skills')}
+                        >
+                             Retake Assessment
+                             <ArrowRight className="h-4 w-4" />
+                        </Button>
                     </div>
                 </div>
 
-                {/* Right: edit form + chart */}
-                <div className="space-y-6 lg:col-span-2">
-                    {/* Edit form */}
-                    <div className="rounded-2xl border border-[oklch(0.92_0.02_280)] bg-white p-6">
-                        <h2 className="mb-5 text-base font-semibold text-[oklch(0.3_0.05_280)]">Edit Profile</h2>
-                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Full name</Label>
-                                    <Input {...register('full_name')} className="border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]" />
-                                    {errors.full_name && <p className="text-xs text-red-500">{errors.full_name.message}</p>}
+                {/* Right Column */}
+                <div className="lg:col-span-2 space-y-8">
+                    {/* Form / Info Section */}
+                    <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-10">
+                        {isEditing ? (
+                            <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-xl font-black text-slate-900">Update Profile</h2>
+                                    <Button variant="ghost" type="button" onClick={handleCancel} className="h-10 rounded-xl font-bold text-slate-500 hover:bg-slate-50">
+                                        Cancel
+                                    </Button>
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Last job title</Label>
-                                    <Input {...register('last_role')} placeholder="e.g. Senior Product Manager" className="border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]" />
+
+                                <div className="grid md:grid-cols-2 gap-8">
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Full Name</Label>
+                                        <Input {...register('full_name')} className="h-12 rounded-xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-bold px-4" />
+                                        {errors.full_name && <p className="text-xs text-red-500">{errors.full_name.message}</p>}
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Last Role</Label>
+                                        <Input {...register('last_role')} className="h-12 rounded-xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-bold px-4" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Industry</Label>
+                                        <Select value={watch('industry')} onValueChange={(v) => setValue('industry', v)}>
+                                            <SelectTrigger className="h-12 rounded-xl border-slate-100 bg-slate-50/50 font-bold px-4">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {INDUSTRIES.map(i => <SelectItem key={i} value={i}>{i}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Target Role</Label>
+                                        <Input {...register('target_role')} className="h-12 rounded-xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-bold px-4" />
+                                    </div>
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Industry</Label>
-                                    <Select defaultValue={profile?.industry} onValueChange={(v) => setValue('industry', v)}>
-                                        <SelectTrigger className="border-[oklch(0.88_0.03_280)]"><SelectValue placeholder="Select" /></SelectTrigger>
-                                        <SelectContent>{INDUSTRIES.map((i) => <SelectItem key={i} value={i}>{i}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Target role</Label>
-                                    <Input {...register('target_role')} placeholder="e.g. Head of Marketing" className="border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]" />
-                                </div>
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Work preference</Label>
+
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Work Preference</Label>
                                     <div className="flex flex-wrap gap-2">
-                                        {WORK_PREFS.map((p) => (
+                                        {WORK_PREFS.map(p => (
                                             <button
                                                 key={p} type="button"
                                                 onClick={() => setValue('work_preference', p)}
                                                 className={cn(
-                                                    'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all',
-                                                    watch('work_preference') === p
-                                                        ? 'border-[oklch(0.55_0.22_300)] bg-gradient-to-r from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)] text-white'
-                                                        : 'border-[oklch(0.88_0.03_280)] text-[oklch(0.5_0.05_280)] hover:border-[oklch(0.7_0.1_300)]'
+                                                    "px-5 py-2.5 rounded-xl text-xs font-bold border-2 transition-all",
+                                                    watch('work_preference') === p 
+                                                        ? "bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-100"
+                                                        : "bg-slate-50 border-slate-50 text-slate-500 hover:border-slate-200"
                                                 )}
-                                            >{p}</button>
+                                            >
+                                                {p}
+                                            </button>
                                         ))}
                                     </div>
                                 </div>
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label className="text-sm text-[oklch(0.45_0.05_280)]">Break activities summary</Label>
-                                    <Textarea
-                                        {...register('break_activities')}
-                                        rows={3}
-                                        className="resize-none border-[oklch(0.88_0.03_280)] text-sm focus-visible:ring-[oklch(0.55_0.22_300)]"
-                                    />
+
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 block pl-1">Break Activities</Label>
+                                    <Textarea {...register('break_activities')} rows={4} className="rounded-2xl border-slate-100 bg-slate-50/50 focus:bg-white font-medium text-sm leading-relaxed p-4" />
                                 </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <Button
-                                    type="submit"
+
+                                <Button 
+                                    type="submit" 
                                     disabled={isPending}
-                                    className="gap-2 bg-gradient-to-r from-[oklch(0.55_0.22_300)] to-[oklch(0.45_0.25_260)] font-semibold text-white hover:opacity-90"
+                                    className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg rounded-2xl shadow-2xl shadow-indigo-100 transition-all active:scale-[0.98]"
                                 >
-                                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                                    {isPending ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Save className="h-5 w-5 mr-2" />}
                                     Save Changes
                                 </Button>
+                            </form>
+                        ) : (
+                            <div className="space-y-12 animate-fade-in">
+                                <h2 className="text-xl font-black text-slate-900 border-b border-slate-50 pb-6">Career Information</h2>
+                                <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
+                                    <ReadOnlyField label="Last Role" value={profile?.last_role} />
+                                    <ReadOnlyField label="Industry" value={profile?.industry} />
+                                    <ReadOnlyField label="Experience" value={profile?.years_experience} />
+                                    <ReadOnlyField label="Break Duration" value={profile?.break_duration} />
+                                    <ReadOnlyField label="Target Role" value={profile?.target_role} />
+                                    <ReadOnlyField label="Preference" value={profile?.work_preference} />
+                                </div>
+                                <div className="space-y-4 pt-8 border-t border-slate-50">
+                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] pl-1">Break Activities Summary</p>
+                                     <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                                         <p className="text-slate-600 font-medium leading-relaxed italic text-sm">
+                                            "{profile?.break_activities || "No activities listed yet. Complete your profile to highlight your growth during the break."}"
+                                         </p>
+                                     </div>
+                                </div>
                             </div>
-                        </form>
+                        )}
                     </div>
 
-                    {/* Progress chart */}
-                    {chartData.length > 0 ? (
-                        <div className="rounded-2xl border border-[oklch(0.92_0.02_280)] bg-white p-6">
-                            <h2 className="mb-4 text-base font-semibold text-[oklch(0.3_0.05_280)]">Progress Over Time</h2>
-                            <ResponsiveContainer width="100%" height={200}>
-                                <LineChart data={chartData}>
-                                    <CartesianGrid stroke="oklch(0.95 0.01 280)" strokeDasharray="4 4" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'oklch(0.6 0.03 280)' }} />
-                                    <YAxis tick={{ fontSize: 10, fill: 'oklch(0.6 0.03 280)' }} domain={[0, 100]} />
-                                    <Tooltip contentStyle={{ border: '1px solid oklch(0.9 0.02 280)', borderRadius: '8px', fontSize: 12 }} />
-                                    <Line dataKey="Readiness" stroke="oklch(0.55 0.22 300)" strokeWidth={2} dot={{ r: 3 }} />
-                                    <Line dataKey="Skills" stroke="oklch(0.5 0.18 260)" strokeWidth={2} dot={{ r: 3 }} />
-                                    <Line dataKey="Confidence" stroke="oklch(0.5 0.18 160)" strokeWidth={2} dot={{ r: 3 }} />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </div>
-                    ) : (
-                        <div className="rounded-2xl border border-dashed border-[oklch(0.88_0.03_280)] p-8 text-center">
-                            <User className="mx-auto mb-2 h-8 w-8 text-[oklch(0.75_0.03_280)]" />
-                            <p className="text-sm text-[oklch(0.6_0.03_280)]">Progress snapshots will appear here as you track your journey</p>
+                    {/* Chart Card */}
+                    {chartData.length > 0 && (
+                        <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-10 space-y-8">
+                            <div className="flex justify-between items-center">
+                                <h3 className="text-xl font-black text-slate-900">Progress Trajectory</h3>
+                                <div className="flex gap-4">
+                                     <div className="flex items-center gap-2">
+                                         <div className="w-3 h-3 rounded-full bg-indigo-600" />
+                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Readiness</span>
+                                     </div>
+                                     <div className="flex items-center gap-2">
+                                         <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Confidence</span>
+                                     </div>
+                                </div>
+                            </div>
+                            <div className="h-[250px] w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={chartData}>
+                                        <CartesianGrid stroke="#f8fafc" vertical={false} />
+                                        <XAxis 
+                                            dataKey="date" 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }} 
+                                            dy={10}
+                                        />
+                                        <YAxis 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }} 
+                                            domain={[0, 100]}
+                                        />
+                                        <Tooltip 
+                                            contentStyle={{ 
+                                                borderRadius: '20px', 
+                                                border: 'none', 
+                                                boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
+                                                fontWeight: 700,
+                                                fontSize: '12px'
+                                            }} 
+                                        />
+                                        <Line type="monotone" dataKey="Readiness" stroke="#6366f1" strokeWidth={4} dot={false} />
+                                        <Line type="monotone" dataKey="Confidence" stroke="#10b981" strokeWidth={4} dot={false} strokeDasharray="8 8" />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
                         </div>
                     )}
+
+                    {/* Danger Zone */}
+                    <div className="bg-red-50/30 rounded-[2.5rem] border border-red-100 p-10 space-y-6">
+                        <div className="flex items-center gap-4 text-red-600">
+                            <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-red-100">
+                                <ShieldAlert className="h-6 w-6" />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-black tracking-tight">Danger Zone</h3>
+                                <p className="text-sm font-medium text-red-500/80">Manage your account permanence</p>
+                            </div>
+                        </div>
+                        <Button 
+                            onClick={handleSignOut}
+                            variant="destructive"
+                            className="bg-red-600 hover:bg-red-700 text-white font-bold h-12 px-8 rounded-xl flex items-center gap-2 transition-all active:scale-95"
+                        >
+                            <LogOut className="h-4 w-4" />
+                            Sign Out of Platform
+                        </Button>
+                    </div>
                 </div>
             </div>
+
+        </div>
+    )
+}
+
+function ReadOnlyField({ label, value }: { label: string, value: any }) {
+    return (
+        <div className="space-y-1.5 pl-1">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{label}</p>
+            <p className="text-base font-bold text-slate-700">{value || "—"}</p>
         </div>
     )
 }

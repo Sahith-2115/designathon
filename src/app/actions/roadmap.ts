@@ -1,100 +1,125 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { revalidatePath } from 'next/cache'
 
-interface RoadmapItem {
-    week_number: number
-    skill_focus: string
-    course_title: string
-    course_url: string
-    estimated_hours: number
-    action_type: 'course' | 'networking' | 'confidence' | 'application'
-}
-
-export async function generateRoadmap() {
+export async function updateWeekStatus(learningPathId: string, newStatus: string) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { error: 'Not authenticated' }
-
-    const [{ data: profile }, { data: report }, { data: skills }] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', user.id).single(),
-        supabase.from('skill_gap_reports').select('*').eq('user_id', user.id).order('generated_at', { ascending: false }).limit(1).single(),
-        supabase.from('skills_inventory').select('skill_name').eq('user_id', user.id),
-    ])
-
-    if (!profile) return { error: 'Complete your profile first' }
-
-    const gaps = report
-        ? [...((report.critical_gaps as string[]) ?? []), ...((report.minor_gaps as string[]) ?? [])].join(', ')
-        : 'general career re-entry skills'
-    const skillNames = (skills ?? []).map((s) => s.skill_name).join(', ') || 'none yet'
-
-    const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
-
-    const prompt = `You are a career coach creating a 12-week return-to-work roadmap.
-Professional profile: targeting "${profile.target_role}" in "${profile.industry}", ${profile.years_experience} experience, ${profile.break_duration} career break, wants ${profile.work_preference} work.
-Existing skills: ${skillNames}
-Skill gaps to address: ${gaps}
-
-Generate exactly 12 learning path items (one per week) as a JSON array. Each item:
-{
-  "week_number": <1-12>,
-  "skill_focus": "<skill being addressed>",
-  "course_title": "<realistic course or activity name>",
-  "course_url": "<realistic Coursera/LinkedIn/YouTube/Udemy URL — can be plausible but not guaranteed live>",
-  "estimated_hours": <integer 2-10>,
-  "action_type": "course"|"networking"|"confidence"|"application"
-}
-
-Distribute action types: ~6 courses, ~2 networking, ~2 confidence, ~2 application.
-Weeks 1-4: foundational skill-building. Weeks 5-8: intermediate + networking. Weeks 9-12: advanced + job applications.
-Return ONLY valid JSON array, no markdown.`
-
-    const result = await model.generateContent(prompt)
-    const text = result.response.text().trim().replace(/^```json\n?/, '').replace(/\n?```$/, '')
-
-    let items: RoadmapItem[]
-    try {
-        items = JSON.parse(text) as RoadmapItem[]
-    } catch {
-        return { error: 'AI returned invalid JSON. Please try again.' }
-    }
-
-    const svc = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-
-    // Delete old roadmap for this user
-    await svc.from('learning_paths').delete().eq('user_id', user.id)
-
-    const rows = items.map((item) => ({ ...item, user_id: user.id, status: 'pending' as const }))
-    const { error } = await svc.from('learning_paths').insert(rows)
-    if (error) return { error: error.message }
-
-    revalidatePath('/dashboard/roadmap')
-    return { success: true, count: rows.length }
-}
-
-export async function updateRoadmapItemStatus(
-    itemId: string,
-    status: 'pending' | 'in_progress' | 'completed'
-) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { error: 'Not authenticated' }
+    if (!user) throw new Error('Unauthorized')
 
     const { error } = await supabase
         .from('learning_paths')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', itemId)
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq('id', learningPathId)
         .eq('user_id', user.id)
 
-    if (error) return { error: error.message }
+    if (error) throw error
+
+    // Update progress snapshots
+    await updateRoadmapCompletion(user.id)
+
+    revalidatePath('/dashboard/roadmap')
+    revalidatePath('/dashboard')
+}
+
+export async function addSkillToRoadmap(skillName: string) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Unauthorized')
+
+    // 1. Check if already exists
+    const { data: existing } = await supabase
+        .from('learning_paths')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('skill_focus', skillName)
+        .single()
+
+    if (existing) return { success: true, message: 'Already in roadmap' }
+
+    // 2. Get next week number
+    const { data: lastWeek } = await supabase
+        .from('learning_paths')
+        .select('week_number')
+        .eq('user_id', user.id)
+        .order('week_number', { ascending: false })
+        .limit(1)
+        .single()
+
+    const nextWeek = (lastWeek?.week_number || 0) + 1
+
+    // 3. Insert
+    const { error } = await supabase
+        .from('learning_paths')
+        .insert({
+            user_id: user.id,
+            week_number: nextWeek,
+            skill_focus: skillName,
+            course_title: `Mastery of ${skillName}`,
+            action_type: 'course',
+            status: 'pending'
+        })
+
+    if (error) throw error
+
+    await updateRoadmapCompletion(user.id)
+    
     revalidatePath('/dashboard/roadmap')
     return { success: true }
+}
+
+async function updateRoadmapCompletion(userId: string) {
+    const supabase = await createClient()
+    
+    const { data: weeks } = await supabase
+        .from('learning_paths')
+        .select('status')
+        .eq('user_id', userId)
+
+    if (!weeks || weeks.length === 0) return
+
+    const completed = weeks.filter((w: any) => w.status === 'completed').length
+    const percentage = Math.round((completed / weeks.length) * 100)
+
+    const today = new Date().toISOString().split('T')[0]
+    
+    // Upsert snapshot for today
+    const { data: existing } = await supabase
+        .from('progress_snapshots')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('snapshot_date', today)
+        .single()
+
+    if (existing) {
+        await supabase
+            .from('progress_snapshots')
+            .update({ roadmap_completion: percentage })
+            .eq('id', existing.id)
+    } else {
+        await supabase
+            .from('progress_snapshots')
+            .insert({
+                user_id: userId,
+                snapshot_date: today,
+                roadmap_completion: percentage
+            })
+    }
+}
+
+export async function triggerRoadmapGeneration() {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Unauthorized')
+
+    // In a real app, we might check if they have a gap report
+    // For this demo, we'll manually emit the event that trigger the generator
+    const { inngest } = await import('@/inngest/client')
+    await inngest.send({
+        name: 'gap.analysed',
+        data: { user_id: user.id }
+    })
+
+    return { success: true, message: 'Generation triggered' }
 }
