@@ -127,30 +127,37 @@ Return ONLY a valid JSON object, no markdown, no explanation:
             const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
             const model = genAI.getGenerativeModel({ model: 'text-embedding-004' })
 
-            for (const skill of skillsToEmbed) {
-                let embedding: number[]
-                try {
-                    const result = await model.embedContent(skill.skill_name)
-                    embedding = result.embedding.values
-                } catch (e: any) {
-                    console.warn(`[Gap Analysis] API Error for ${skill.skill_name}, using mock 768-dimensional vector to allow UI demo.`)
-                    embedding = Array.from({ length: 768 }, () => Math.random() * 0.2 - 0.1)
-                }
-                
-                console.log(`[Gap Analysis] Generated embedding for ${skill.skill_name}, dimensions: ${embedding?.length}`)
+            try {
+                const batchResult = await model.batchEmbedContents({
+                    requests: skillsToEmbed.map((s: any) => ({
+                        content: { role: 'user', parts: [{ text: s.skill_name }] }
+                    }))
+                })
 
-                try {
+                const embeddings = batchResult.embeddings
+
+                for (let i = 0; i < skillsToEmbed.length; i++) {
+                    const skill = skillsToEmbed[i]
+                    const embedding = embeddings[i].values
+
+                    console.log(`[Gap Analysis] Generated embedding for ${skill.skill_name}, dimensions: ${embedding?.length}`)
+
                     const { error } = await supabase.rpc('update_skill_embedding', {
                         skill_id: skill.id,
                         skill_embedding: embedding
                     })
 
                     if (error) console.error("Embedding save error:", error)
-                } catch (dbErr: any) {
-                    console.error(`Failed to save skill DB array: ${skill.skill_name}`, dbErr.message || dbErr)
                 }
-                
-                await new Promise(resolve => setTimeout(resolve, 300))
+            } catch (e: any) {
+                console.warn(`[Gap Analysis] Batch Embedding Error: ${e.message}. Using mock vectors.`)
+                for (const skill of skillsToEmbed) {
+                    const mockEmbedding = Array.from({ length: 768 }, () => Math.random() * 0.2 - 0.1)
+                    await supabase.rpc('update_skill_embedding', {
+                        skill_id: skill.id,
+                        skill_embedding: mockEmbedding
+                    })
+                }
             }
         })
 

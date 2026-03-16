@@ -17,31 +17,44 @@ async function generateJobEmbeddings() {
   console.log(`Found ${jobs?.length} jobs without embeddings`)
 
   const model = genAI.getGenerativeModel({ model: "text-embedding-004" })
+  const BATCH_SIZE = 20
 
-  for (const job of jobs || []) {
-    const text = `${job.title} ${job.industry} ${job.work_mode} 
-                  ${job.experience_level} ${job.description}`
-    
-    let embedding: number[]
+  for (let i = 0; i < (jobs?.length || 0); i += BATCH_SIZE) {
+    const batch = (jobs || []).slice(i, i + BATCH_SIZE)
+    console.log(`Processing batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} jobs)...`)
+
     try {
-      const result = await model.embedContent(text)
-      embedding = result.embedding.values
-    } catch (e) {
-      console.warn(`API Error for ${job.title}, using mock 768-dimensional vector to allow UI demo.`)
-      // text-embedding-004 generates 768 dimensions
-      embedding = Array.from({ length: 768 }, () => Math.random() * 0.2 - 0.1)
+      const result = await model.batchEmbedContents({
+        requests: batch.map(job => ({
+          content: { 
+            role: 'user', 
+            parts: [{ text: `${job.title} ${job.industry} ${job.work_mode} ${job.experience_level} ${job.description}` }] 
+          }
+        }))
+      })
+
+      const embeddings = result.embeddings
+
+      for (let j = 0; j < batch.length; j++) {
+        const job = batch[j]
+        const embedding = embeddings[j].values
+
+        const { error } = await supabase.rpc("update_job_embedding", {
+          job_id: job.id,
+          job_embedding: embedding
+        })
+
+        if (error) console.error(`Embedding save error for ${job.title}:`, error)
+        console.log(`✓ Embedded: ${job.title}`)
+      }
+    } catch (e: any) {
+      console.error(`Batch Error: ${e.message}`)
+      // Fallback one by one if batch fails completely, or just skip
     }
 
-    const { error } = await supabase.rpc("update_job_embedding", {
-      job_id: job.id,
-      job_embedding: embedding
-    })
-
-    if (error) console.error(`Embedding save error for ${job.title}:`, error)
-
-    console.log(`✓ Embedded: ${job.title}`)
-    
-    await new Promise(r => setTimeout(r, 500))
+    if (i + BATCH_SIZE < (jobs?.length || 0)) {
+      await new Promise(r => setTimeout(r, 1000))
+    }
   }
 
   console.log("All job embeddings generated!")
