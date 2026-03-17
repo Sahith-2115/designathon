@@ -9,21 +9,13 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+const DEMO_USER_ID = "a7d605a1-cfc2-440a-9c2f-71585b902142"
+
 async function seedDemoData() {
   console.log('🚀 Seeding demo data...')
 
-  // 1. Get demo user (first user or one with 'demo' in email)
-  const { data: { users }, error: usersError } = await supabase.auth.admin.listUsers()
-  if (usersError) throw usersError
-  
-  const demoUser = users.find(u => u.email?.includes('demo')) || users[0]
-  if (!demoUser) {
-    console.error('❌ No users found to seed demo data.')
-    return
-  }
-
-  const userId = demoUser.id
-  console.log(`👤 Seeding data for user: ${demoUser.email} (${userId})`)
+  const userId = DEMO_USER_ID
+  console.log(`👤 Seeding data for user ID: ${userId}`)
 
   // 2. Update Profile
   const { error: profileError } = await supabase
