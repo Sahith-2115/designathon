@@ -3,35 +3,43 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
-import { Button } from "@/components/ui/button"
-import { Sparkles, Loader2, ArrowRight } from "lucide-react"
+import { Sparkles, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 export default function DemoPage() {
   const router = useRouter()
   const supabase = createClient()
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
+  const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
   const [message, setMessage] = useState("Preparing your demo environment...")
 
   useEffect(() => {
     async function startDemo() {
       setStatus("loading")
       try {
-        // Find a user to log in as (usually the one we just seeded)
-        // For a hackathon demo, we'll try to sign in with a known demo account or just the first user
-        // Since we can't easily 'bypass' auth without a password or magic link, 
-        // we'll try to find if there's an existing session first
-        const { data: { session } } = await supabase.auth.getSession()
-        
-        if (session) {
-          setMessage("Session found! Redirecting to dashboard...")
-          setTimeout(() => router.push("/dashboard"), 1000)
-          return
+        // Force sign in with demo credentials
+        const { error } = await supabase.auth.signInWithPassword({
+          email: "demo@reentry.app",
+          password: "Demo@1234"
+        })
+
+        if (error) {
+           console.error("Demo login error:", error)
+           setStatus("error")
+           setMessage("Could not sign in to the demo account. Please check the credentials.")
+           toast.error("Demo login failed")
+           return
         }
 
-        setMessage("No active session. Please log in with the demo credentials.")
-        setStatus("idle")
+        setMessage("Success! Welcome to the ReEntry Demo.")
+        setStatus("success")
+        
+        // Brief delay for visual feedback then redirect
+        setTimeout(() => {
+            router.push("/dashboard")
+        }, 1500)
+
       } catch (err) {
+        console.error("Demo setup error:", err)
         setStatus("error")
         setMessage("Oops! Something went wrong setting up the demo.")
       }
@@ -55,32 +63,33 @@ export default function DemoPage() {
         </div>
 
         {status === "loading" && (
-           <div className="flex justify-center">
-             <Loader2 className="h-8 w-8 text-indigo-600 animate-spin" />
+           <div className="flex flex-col items-center gap-4">
+             <div className="flex justify-center">
+               <Loader2 className="h-8 w-8 text-indigo-600 animate-spin" />
+             </div>
+             <p className="text-sm font-bold text-indigo-600 animate-pulse uppercase tracking-widest">Loading demo...</p>
            </div>
         )}
 
-        {status === "idle" && (
-          <div className="pt-4 flex flex-col gap-3">
-             <Button 
-               onClick={() => router.push("/login")}
-               className="h-14 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-xl shadow-indigo-100 group"
-             >
-               Go to Login
-               <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
-             </Button>
-             <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Use demo@reentry.com / reentry123</p>
+        {status === "success" && (
+          <div className="flex justify-center">
+             <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+               </svg>
+             </div>
           </div>
         )}
 
         {status === "error" && (
-          <Button 
-            onClick={() => window.location.reload()}
-            variant="outline"
-            className="h-14 w-full rounded-2xl border-slate-200 text-slate-600 font-bold"
-          >
-            Retry Demo Setup
-          </Button>
+          <div className="pt-4">
+             <button 
+                onClick={() => router.push("/login")}
+                className="h-14 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl shadow-xl transition-all"
+              >
+                Return to Login
+              </button>
+          </div>
         )}
       </div>
     </div>
