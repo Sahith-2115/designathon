@@ -37,7 +37,7 @@ export const gapTranslator = inngest.createFunction(
         // ── Step 2: Call Gemini to extract transferable skills ─────────────────
         const skills = await step.run('call-gemini', async () => {
             const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
-            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-04-17' })
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
             const prompt = `You are a career coach specialising in helping women return to work.
 Read these career break activities and extract transferable professional skills.

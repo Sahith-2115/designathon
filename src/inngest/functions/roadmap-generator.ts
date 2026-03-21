@@ -35,7 +35,7 @@ export const roadmapGenerator = inngest.createFunction(
     const roadmap = await step.run('generate-roadmap', async () => {
       const { GoogleGenerativeAI } = require("@google/generative-ai")
       const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY)
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-04-17" })
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" })
 
       const criticalGaps = (latestReport?.critical_gaps || [])
         .map((g: any) => g.skill || g).join(', ') || 'Not yet assessed'

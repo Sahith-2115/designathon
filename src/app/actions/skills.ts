@@ -41,7 +41,7 @@ export async function runGapAnalysis() {
     const skillsList = (skills ?? []).map((s) => `${s.skill_name} (${s.proficiency})`).join(', ') || 'None recorded yet'
 
     const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-04-17' })
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
     const prompt = `You are a senior career coach for women returning to the workforce.
 A professional is targeting: "${profile.target_role}" in "${profile.industry}".
