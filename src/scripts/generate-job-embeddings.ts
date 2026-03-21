@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { GoogleGenerativeAI, TaskType } from "@google/generative-ai"
 import { createClient } from "@supabase/supabase-js"
 import * as dotenv from "dotenv"
 dotenv.config({ path: ".env.local" })
@@ -16,7 +16,7 @@ async function generateJobEmbeddings() {
 
   console.log(`Found ${jobs?.length} jobs without embeddings`)
 
-  const model = genAI.getGenerativeModel({ model: "text-embedding-004" })
+  const model = genAI.getGenerativeModel({ model: "gemini-embedding-001" })
   const BATCH_SIZE = 20
 
   for (let i = 0; i < (jobs?.length || 0); i += BATCH_SIZE) {
@@ -26,10 +26,13 @@ async function generateJobEmbeddings() {
     try {
       const result = await model.batchEmbedContents({
         requests: batch.map(job => ({
+          model: 'models/gemini-embedding-001',
           content: { 
-            role: 'user', 
+            role: 'user',
             parts: [{ text: `${job.title} ${job.industry} ${job.work_mode} ${job.experience_level} ${job.description}` }] 
-          }
+          },
+          taskType: TaskType.SEMANTIC_SIMILARITY,
+          outputDimensionality: 768
         }))
       })
 
