@@ -37,7 +37,7 @@ export const roadmapGenerator = inngest.createFunction(
         try {
             const { GoogleGenerativeAI } = require("@google/generative-ai")
             const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY)
-            const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" })
+            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-04-17" })
 
             const prompt = `You are a career coach for women returning to work.
             User's target role: ${profile.target_role}

@@ -40,7 +40,7 @@ export async function generateMatchExplanation(jobId: string, userId: string) {
     Keep the tone professional, empowering, and highly specific to the intersection of their skills and the job. Do not use asterisks or markdown formatting.`
 
     try {
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
+        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-04-17' })
         const result = await model.generateContent(prompt)
         return { success: true, explanation: result.response.text().trim() }
     } catch (e: any) {
