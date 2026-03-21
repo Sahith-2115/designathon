@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -96,9 +96,6 @@ function SidebarContent({
                             />
                             <div className="flex-1 flex items-center justify-between">
                                 {label}
-                                {label === 'My Roadmap' && (
-                                    <Badge variant="secondary" className="text-[10px] h-4.5 px-1.5 ml-2">40%</Badge>
-                                )}
                             </div>
                             {isActive && (
                                 <ChevronRight className="ml-auto h-3 w-3 text-[oklch(0.55_0.22_300)]" />
@@ -155,6 +152,9 @@ export function DashboardSidebarClient({
     const router = useRouter()
     const supabase = createClient()
     const [mobileOpen, setMobileOpen] = useState(false)
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => setMounted(true), [])
 
     async function handleSignOut() {
         await supabase.auth.signOut()
@@ -182,23 +182,26 @@ export function DashboardSidebarClient({
                     <Logo size="sm" />
                 </Link>
 
-                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                    <SheetTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Menu className="h-5 w-5 text-[oklch(0.4_0.05_280)]" />
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="w-56 p-0">
-                        <SidebarContent
-                            pathname={pathname}
-                            userEmail={userEmail}
-                            userName={userName}
-                            avatarUrl={avatarUrl}
-                            onSignOut={handleSignOut}
-                            onClose={() => setMobileOpen(false)}
-                        />
-                    </SheetContent>
-                </Sheet>
+                {!mounted && <div className="h-8 w-8" />}
+                {mounted && (
+                    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                        <SheetTrigger asChild>
+                            <Button suppressHydrationWarning variant="ghost" size="icon" className="h-8 w-8">
+                                <Menu className="h-5 w-5 text-[oklch(0.4_0.05_280)]" />
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="left" className="w-56 p-0">
+                            <SidebarContent
+                                pathname={pathname}
+                                userEmail={userEmail}
+                                userName={userName}
+                                avatarUrl={avatarUrl}
+                                onSignOut={handleSignOut}
+                                onClose={() => setMobileOpen(false)}
+                            />
+                        </SheetContent>
+                    </Sheet>
+                )}
             </div>
 
             {/* Page content */}

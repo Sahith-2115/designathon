@@ -233,9 +233,11 @@ export function SkillsClient({ initialReport }: SkillsPageClientProps) {
                     </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         {report.transferable_skills.map((s, i) => (
-                            <div key={i} className="rounded-xl border border-[oklch(0.9_0.05_300)] bg-white/60 p-5 backdrop-blur-sm">
-                                <div className="mb-2 w-max rounded-full bg-[oklch(0.93_0.05_300)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[oklch(0.45_0.18_300)]">
-                                    {s.from_context}
+                            <div key={i} className="rounded-xl border border-[oklch(0.9_0.05_300)] bg-white/60 p-5 backdrop-blur-sm overflow-hidden">
+                                <div className="mb-2 max-w-full rounded-full bg-[oklch(0.93_0.05_300)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[oklch(0.45_0.18_300)]">
+                                    <span className="block truncate max-w-full" title={s.from_context}>
+                                        {s.from_context}
+                                    </span>
                                 </div>
                                 <h3 className="mb-2 font-bold text-[oklch(0.25_0.1_300)]">{s.skill}</h3>
                                 <p className="text-xs leading-relaxed text-[oklch(0.4_0.12_300)]">
