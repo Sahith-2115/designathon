@@ -36,11 +36,10 @@ export const gapTranslator = inngest.createFunction(
 
         // ── Step 2: Call Gemini to extract transferable skills ─────────────────
         const skills = await step.run('call-gemini', async () => {
-            try {
-                const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
-                const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-04-17' })
+            const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-preview-04-17' })
 
-                const prompt = `You are a career coach specialising in helping women return to work.
+            const prompt = `You are a career coach specialising in helping women return to work.
 Read these career break activities and extract transferable professional skills.
 
 Activities: ${breakActivities}
@@ -57,25 +56,12 @@ Rules:
 - Set proficiency based on depth and duration implied by the activities
 - Return ONLY valid JSON, no markdown, no explanation, no code fences`
 
-                const result = await model.generateContent(prompt)
-                const text = result.response.text().trim()
+            const result = await model.generateContent(prompt)
+            const text = result.response.text().trim()
 
-                // Strip any accidental markdown fences
-                const clean = text.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim()
-                return JSON.parse(clean) as GapSkill[]
-            } catch (error: any) {
-                // Check if it's a 429 Rate Limit
-                if (error.message?.includes('429') || error.status === 429) {
-                    console.warn("Gemini API rate limited. Using fallback mock data for demonstration.")
-                    return [
-                        { skill_name: "Budget Management", proficiency: "intermediate", context: "Managed household finances demonstrating financial planning" },
-                        { skill_name: "Event Coordination", proficiency: "advanced", context: "Coordinated community events for 200+ participants" },
-                        { skill_name: "Stakeholder Communication", proficiency: "intermediate", context: "Liaised with vendors, volunteers and community members" },
-                        { skill_name: "Project Planning", proficiency: "intermediate", context: "Planned and executed multiple concurrent community projects" }
-                    ] as GapSkill[]
-                }
-                throw error
-            }
+            // Strip any accidental markdown fences
+            const clean = text.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim()
+            return JSON.parse(clean) as GapSkill[]
         })
 
         // ── Step 3: Insert skills into skills_inventory ────────────────────────
