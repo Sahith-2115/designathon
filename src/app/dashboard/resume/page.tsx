@@ -479,11 +479,11 @@ function ResultsView({ data, onReset }: { data: AnalysisRow; onReset: () => void
                         </div>
                     )}
 
-                    {analysis.gap_analysis.date_anomalies?.length > 0 && (
+                    {(analysis.gap_analysis.date_anomalies?.length ?? 0) > 0 && (
                         <div className="rounded-xl bg-red-50 border border-red-100 p-3">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-red-500 mb-1">Date Anomalies</p>
                             <ul className="space-y-0.5">
-                                {analysis.gap_analysis.date_anomalies.map((a: string, i: number) => (
+                                {analysis.gap_analysis.date_anomalies?.map((a: string, i: number) => (
                                     <li key={i} className="text-sm text-red-700 flex items-start gap-1.5"><AlertOctagon className="h-3.5 w-3.5 mt-0.5 shrink-0" />{a}</li>
                                 ))}
                             </ul>
