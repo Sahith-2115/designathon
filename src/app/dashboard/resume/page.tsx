@@ -6,9 +6,15 @@ import { toast } from 'sonner'
 import {
     FileSearch, Upload, CheckCircle2, AlertTriangle, AlertOctagon,
     Copy, Check, ArrowRight, Zap, Shield, Star,
-    RotateCcw, Info, Eye, TrendingUp, ChevronDown, ChevronUp
+    RotateCcw, Info, Eye, TrendingUp, X
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -285,34 +291,22 @@ function UploadZone({ onFile }: { onFile: (f: File) => void }) {
     )
 }
 
-// ── Expandable Keyword ─────────────────────────────────────────────────────────
+// ── Keyword Card (modal trigger) ──────────────────────────────────────────────
 
-function KeywordChip({ kw }: { kw: MissingKeyword }) {
-    const [open, setOpen] = useState(false)
+function KeywordCard({ kw, onClick }: { kw: MissingKeyword; onClick: () => void }) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <button onClick={() => setOpen(o => !o)}
-                className="flex w-full items-center justify-between px-3 py-2 text-sm text-left hover:bg-slate-50 transition-colors">
-                <span className="font-semibold text-slate-700">{kw.keyword}
-                    <span className="ml-1.5 text-[10px] font-normal text-slate-400">→ {kw.where_to_add}</span>
-                </span>
-                {open ? <ChevronUp className="h-3.5 w-3.5 text-slate-400" /> : <ChevronDown className="h-3.5 w-3.5 text-slate-400" />}
-            </button>
-            {open && (
-                <div className="border-t border-slate-100 bg-slate-50 p-3 space-y-2">
-                    <p className="text-xs text-slate-600"><span className="font-semibold text-slate-700">Why ATS needs it:</span> {kw.why_important}</p>
-                    {kw.example_usage && (
-                        <div className="rounded-lg bg-white border border-slate-200 p-2.5">
-                            <div className="flex items-center justify-between mb-1">
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Example usage</span>
-                                <CopyButton text={kw.example_usage} />
-                            </div>
-                            <p className="text-xs text-slate-600 italic">"{kw.example_usage}"</p>
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+        <button
+            onClick={onClick}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-[oklch(0.7_0.1_300)] hover:bg-[oklch(0.98_0.02_300)] hover:shadow-sm"
+        >
+            <span className="font-semibold text-slate-700">
+                {kw.keyword}
+                <span className="ml-1.5 text-[10px] font-normal text-slate-400">→ {kw.where_to_add}</span>
+            </span>
+            <span className="ml-2 shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-400 hover:border-[oklch(0.7_0.1_300)]">
+                View Details
+            </span>
+        </button>
     )
 }
 
@@ -330,6 +324,7 @@ function ResultsView({ data, onReset }: { data: AnalysisRow; onReset: () => void
     const [checkedWins, setCheckedWins] = useState<Set<number>>(() => {
         try { const s = localStorage.getItem(`qw-${data.id}`); return s ? new Set(JSON.parse(s)) : new Set() } catch { return new Set() }
     })
+    const [selectedKeyword, setSelectedKeyword] = useState<MissingKeyword | null>(null)
     function toggleWin(i: number) {
         setCheckedWins(prev => {
             const next = new Set(prev); next.has(i) ? next.delete(i) : next.add(i)
@@ -525,11 +520,43 @@ function ResultsView({ data, onReset }: { data: AnalysisRow; onReset: () => void
                 <div className="space-y-3">
                     <h2 className="text-lg font-bold text-slate-900">Keywords to Add</h2>
                     <div className="grid gap-2 md:grid-cols-2">
-                        {analysis.missing_keywords.map((kw, i) => <KeywordChip key={i} kw={kw} />)}
+                        {analysis.missing_keywords.map((kw, i) => (
+                            <KeywordCard key={i} kw={kw} onClick={() => setSelectedKeyword(kw)} />
+                        ))}
                     </div>
-                    <p className="text-xs text-slate-400 flex items-center gap-1"><Info className="h-3 w-3" /> Click any keyword to expand details and copy an example sentence.</p>
+                    <p className="text-xs text-slate-400 flex items-center gap-1"><Info className="h-3 w-3" /> Click any keyword to see why ATS needs it and get a copy-ready example sentence.</p>
                 </div>
             )}
+
+            {/* ── Keyword Detail Modal ───────────────────────────────────────────── */}
+            <Dialog open={!!selectedKeyword} onOpenChange={() => setSelectedKeyword(null)}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="text-lg font-black text-slate-900">{selectedKeyword?.keyword}</DialogTitle>
+                    </DialogHeader>
+                    {selectedKeyword && (
+                        <div className="space-y-4 pt-1">
+                            <div className="space-y-1">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Where to Add</p>
+                                <p className="text-sm font-medium text-slate-700">{selectedKeyword.where_to_add}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Why ATS Needs It</p>
+                                <p className="text-sm text-slate-600 leading-relaxed">{selectedKeyword.why_important}</p>
+                            </div>
+                            {selectedKeyword.example_usage && (
+                                <div className="space-y-2">
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Example Usage</p>
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-sm text-slate-700 italic">
+                                        "{selectedKeyword.example_usage}"
+                                    </div>
+                                    <CopyButton text={selectedKeyword.example_usage} label="Copy Example" />
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
 
             {/* ── Section 6: Strengths ───────────────────────────────────────────── */}
             {analysis.strengths?.length > 0 && (
