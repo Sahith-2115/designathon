@@ -9,7 +9,8 @@
     "lint": "eslint",
     "seed-roadmap": "npx ts-node --project tsconfig.json src/scripts/seed-roadmap.ts",
     "seed-mentors": "npx ts-node --project tsconfig.json src/scripts/seed-mentors.ts",
-    "seed-demo": "npx ts-node --project tsconfig.json src/scripts/seed-demo-data.ts"
+    "seed-demo": "npx ts-node --project tsconfig.json src/scripts/seed-demo-data.ts",
+    "seed-interview-questions": "npx ts-node --project tsconfig.json src/scripts/seed-interview-questions.ts"
   },
   "dependencies": {
     "@google-cloud/vertexai": "^1.10.0",

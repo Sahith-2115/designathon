@@ -8,7 +8,7 @@ import {
 } from 'recharts'
 import {
     TrendingUp, Target, Briefcase, Calendar, ChevronRight, CheckCircle2,
-    MapPin, Clock, ArrowRight, Activity, Sparkles, Users, FileSearch
+    MapPin, Clock, ArrowRight, Activity, Sparkles, Users, FileSearch, MessageSquare
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -25,6 +25,7 @@ interface DashboardProps {
     topMatches: any[]
     recommendedMentors: any[]
     latestResumeScore?: number | null
+    latestInterviewScore?: number | null
 }
 
 // ── Metric Card ───────────────────────────────────────────────────────────────
@@ -57,7 +58,7 @@ function MetricCard({ title, value, icon: Icon, trend, colorClass }: any) {
 
 export function DashboardClient({
     profile, latestReport, learningPaths, snapshots,
-    applications, upcomingSessionsCount, highMatchesCount, topMatches, recommendedMentors, latestResumeScore
+    applications, upcomingSessionsCount, highMatchesCount, topMatches, recommendedMentors, latestResumeScore, latestInterviewScore
 }: DashboardProps) {
     const router = useRouter()
 
@@ -258,6 +259,17 @@ export function DashboardClient({
                                     <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700">ATS {latestResumeScore}</span>
                                 ) : (
                                     <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-amber-500" />
+                                )}
+                            </button>
+                            <button onClick={() => router.push('/dashboard/interview')} className="group flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 shadow-sm transition-all hover:border-[oklch(0.7_0.1_260)] hover:bg-[oklch(0.97_0.03_260)]">
+                                <div className="flex items-center gap-2">
+                                    <MessageSquare className="h-4 w-4 text-[oklch(0.5_0.22_260)]" />
+                                    <span className="text-sm font-semibold text-slate-700 group-hover:text-[oklch(0.4_0.15_260)]">Practice Interview</span>
+                                </div>
+                                {latestInterviewScore != null ? (
+                                    <span className="rounded-full bg-[oklch(0.93_0.05_260)] px-2.5 py-0.5 text-xs font-bold text-[oklch(0.4_0.15_260)]">Score {latestInterviewScore}</span>
+                                ) : (
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-[oklch(0.55_0.22_260)]" />
                                 )}
                             </button>
                         </div>
