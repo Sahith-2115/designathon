@@ -22,12 +22,14 @@ import {
     X,
     ChevronRight,
     UserCircle,
+    FileSearch,
 } from 'lucide-react'
 import { Logo } from '@/components/shared/logo'
 
 const NAV_LINKS = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/skills', label: 'Skill Analysis', icon: BrainCircuit },
+    { href: '/dashboard/resume', label: 'Resume Scanner', icon: FileSearch },
     { href: '/dashboard/roadmap', label: 'My Roadmap', icon: Map },
     { href: '/dashboard/jobs', label: 'Matched Jobs', icon: Briefcase },
     { href: '/dashboard/mentorship', label: 'Mentorship', icon: Users },

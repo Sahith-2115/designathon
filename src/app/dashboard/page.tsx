@@ -19,7 +19,8 @@ export default async function DashboardPage() {
         { data: snapshots },
         { data: applications },
         { data: mentorSessions },
-        { data: jobApps }
+        { data: jobApps },
+        { data: latestResume }
     ] = await Promise.all([
         supabase.from('profiles').select('full_name, target_role').eq('id', user.id).single(),
         supabase.from('skill_gap_reports').select('*').eq('user_id', user.id).order('generated_at', { ascending: false }).limit(1).single(),
@@ -43,7 +44,15 @@ export default async function DashboardPage() {
                 )
             `)
             .eq('user_id', user.id)
-            .order('match_score', { ascending: false })
+            .order('match_score', { ascending: false }),
+        // Fetch latest resume ATS score
+        supabase
+            .from('resume_analyses')
+            .select('ats_score')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single()
     ])
 
     const matchedMentors = await matchMentors(user.id, supabase)
@@ -74,9 +83,10 @@ export default async function DashboardPage() {
             snapshots={(snapshots || []).reverse()} // Chronological for the chart
             applications={applications || []}
             upcomingSessionsCount={(mentorSessions as any)?.count || 0}
-            highMatchesCount={highMatchesCount} // Pass the count
-            topMatches={top3Matches} // Pass the top 3 matches
+            highMatchesCount={highMatchesCount}
+            topMatches={top3Matches}
             recommendedMentors={recommendedMentors}
+            latestResumeScore={latestResume?.ats_score ?? null}
         />
     )
 }

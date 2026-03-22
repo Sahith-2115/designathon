@@ -8,7 +8,7 @@ import {
 } from 'recharts'
 import {
     TrendingUp, Target, Briefcase, Calendar, ChevronRight, CheckCircle2,
-    MapPin, Clock, ArrowRight, Activity, Sparkles, Users
+    MapPin, Clock, ArrowRight, Activity, Sparkles, Users, FileSearch
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -24,6 +24,7 @@ interface DashboardProps {
     highMatchesCount: number
     topMatches: any[]
     recommendedMentors: any[]
+    latestResumeScore?: number | null
 }
 
 // ── Metric Card ───────────────────────────────────────────────────────────────
@@ -56,7 +57,7 @@ function MetricCard({ title, value, icon: Icon, trend, colorClass }: any) {
 
 export function DashboardClient({
     profile, latestReport, learningPaths, snapshots,
-    applications, upcomingSessionsCount, highMatchesCount, topMatches, recommendedMentors
+    applications, upcomingSessionsCount, highMatchesCount, topMatches, recommendedMentors, latestResumeScore
 }: DashboardProps) {
     const router = useRouter()
 
@@ -247,6 +248,17 @@ export function DashboardClient({
                             <button onClick={() => router.push('/dashboard/assessment')} className="group relative overflow-hidden flex w-full items-center justify-between rounded-xl border border-[oklch(0.88_0.08_300)] bg-gradient-to-r from-[oklch(0.97_0.03_300)] to-white p-3 shadow-sm transition-all hover:shadow-md">
                                 <span className="text-sm font-bold text-[oklch(0.45_0.15_300)]">Take Readiness Assessment</span>
                                 <ArrowRight className="h-4 w-4 text-[oklch(0.55_0.22_300)]" />
+                            </button>
+                            <button onClick={() => router.push('/dashboard/resume')} className="group flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 shadow-sm transition-all hover:border-amber-300 hover:bg-amber-50">
+                                <div className="flex items-center gap-2">
+                                    <FileSearch className="h-4 w-4 text-amber-500" />
+                                    <span className="text-sm font-semibold text-slate-700 group-hover:text-amber-700">Gap-Proof Your Resume</span>
+                                </div>
+                                {latestResumeScore != null ? (
+                                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700">ATS {latestResumeScore}</span>
+                                ) : (
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-amber-500" />
+                                )}
                             </button>
                         </div>
                     </div>
