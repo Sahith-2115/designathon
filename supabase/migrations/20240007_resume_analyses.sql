@@ -10,13 +10,21 @@ CREATE TABLE IF NOT EXISTS resume_analyses (
   created_at timestamptz DEFAULT now()
 );
 
-ALTER TABLE resume_analyses ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  ALTER TABLE resume_analyses ENABLE ROW LEVEL SECURITY;
+EXCEPTION
+  WHEN others THEN NULL;
+END $$;
 
-CREATE POLICY "Users can manage own analyses"
-  ON resume_analyses
-  FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+DO $$ BEGIN
+  CREATE POLICY "Users can manage own analyses"
+    ON resume_analyses
+    FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
 -- Create index for fast user lookups
 CREATE INDEX IF NOT EXISTS idx_resume_analyses_user_id ON resume_analyses(user_id);
