@@ -41,48 +41,102 @@ async function extractText(buffer: Buffer, mimeType: string): Promise<string> {
 async function analyseWithGemini(resumeText: string, profile: any) {
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
-    const prompt = `You are an expert ATS (Applicant Tracking System) specialist and career coach who helps women returning to work after career breaks.
+    const prompt = `You are a senior ATS specialist and technical recruiter with 15 years experience screening resumes at top tech companies. You specialize in detecting disguised career gaps and helping women returners craft ATS-optimized resumes.
 
-Analyse this resume for ATS compatibility and career gap issues:
+Analyse this resume with extreme precision:
 
 RESUME TEXT:
-${resumeText.slice(0, 6000)}
+${resumeText.slice(0, 7000)}
 
 USER CONTEXT:
 - Target Role: ${profile?.target_role || 'Not specified'}
 - Industry: ${profile?.industry || 'Not specified'}
 - Career Break Duration: ${profile?.break_duration || 'Not specified'}
+- Break Reason: ${profile?.break_reason || 'Not specified'}
 
-Provide a detailed analysis. Return ONLY valid JSON (no markdown, no code fences):
+CRITICAL INSTRUCTIONS:
+1. Be specific — never say "summary is too generic". Always explain WHY it fails ATS with exact signals.
+2. Detect ALL gap patterns including disguised gaps:
+   - Explicit gap: clear date range with no employer
+   - Hidden gap: dates that don't add up or overlap
+   - Disguised consulting: "freelance/consulting" with no named clients, no measurable outcomes, no links
+   - Disguised projects: "personal projects" or "independent work" with vague descriptions
+   - Continuous career: no gaps detected
+3. Score each component separately.
+4. Provide confidence levels for gap detection.
+5. Give recruiter perspective on each red flag.
+6. Show before AND after ATS score estimate.
+
+Return ONLY valid JSON, no markdown, no code fences:
 {
-  "ats_score": <integer 0-100>,
-  "gap_risk_level": "low" | "medium" | "high",
-  "summary": "<2-3 sentence overall assessment>",
+  "ats_score": <integer 0-100, current score>,
+  "ats_score_after_fixes": <integer 0-100, estimated score if all fixes applied>,
+  "gap_pattern": "explicit_gap" | "hidden_gap" | "disguised_consulting" | "disguised_projects" | "continuous_career",
+  "gap_risk_level": "low" | "medium" | "high" | "critical",
+  "gap_confidence": <integer 0-100, confidence % that a gap exists>,
+  "score_breakdown": {
+    "keyword_score": <0-100>,
+    "experience_score": <0-100>,
+    "gap_risk_score": <0-100>,
+    "formatting_score": <0-100>,
+    "seniority_signals_score": <0-100>
+  },
+  "summary": "<3-4 sentences. Be specific about WHY each issue fails ATS. Reference seniority signals, ownership keywords, measurable impact.>",
+  "recruiter_perspective": "<2-3 sentences written from a recruiter's point of view about how they would read this resume and what they would flag.>",
   "red_flags": [
     {
-      "type": "employment_gap" | "format_issue" | "keyword_missing" | "date_format" | "unexplained_break",
+      "type": "employment_gap" | "format_issue" | "keyword_missing" | "date_format" | "disguised_gap" | "weak_impact" | "missing_seniority_signal",
       "severity": "critical" | "moderate" | "minor",
-      "original_text": "<the problematic text from resume>",
-      "issue": "<what the ATS will flag>",
-      "rewrite": "<specific improved version to replace it>"
+      "original_text": "<exact text from resume>",
+      "issue": "<specific explanation of WHY this fails ATS, referencing the exact mechanism>",
+      "recruiter_read": "<how a recruiter interprets this specific text>",
+      "rewrites": {
+        "conservative": "<safe, minimal change rewrite>",
+        "strong": "<confident, optimised rewrite>",
+        "aggressive": "<maximum impact, senior positioning rewrite>"
+      },
+      "ats_impact": "<estimated score improvement e.g. +8 points>"
     }
   ],
+  "gap_analysis": {
+    "pattern_detected": "<name of pattern>",
+    "confidence": <0-100>,
+    "evidence": "<specific text from resume that indicates this gap pattern>",
+    "date_anomalies": ["<any date ranges that don't add up or are suspicious>"],
+    "recruiter_flag": "<exactly what a recruiter would note about this gap>",
+    "reframes": [
+      {
+        "original": "<how gap currently appears>",
+        "conservative": "<minimal reframe>",
+        "strong": "<confident professional reframe>",
+        "aggressive": "<maximum impact reframe>",
+        "explanation": "<why each version works>"
+      }
+    ]
+  },
   "missing_keywords": [
     {
-      "keyword": "<important keyword for their target role>",
-      "why_important": "<why ATS looks for this>",
-      "where_to_add": "<which section to add it>"
+      "keyword": "<keyword>",
+      "why_important": "<specific ATS weighting reason for their target role>",
+      "where_to_add": "<exact section>",
+      "example_usage": "<example sentence using this keyword naturally>"
     }
   ],
-  "gap_reframe_suggestions": [
+  "score_breakdown_explanation": {
+    "keyword_score": "<why this score, what's missing>",
+    "experience_score": "<why this score>",
+    "gap_risk_score": "<why this score>",
+    "formatting_score": "<why this score>",
+    "seniority_signals_score": "<which signals present, which missing>"
+  },
+  "strengths": ["<specific strength with explanation of ATS value>"],
+  "quick_wins": [
     {
-      "original": "<how gap currently appears on resume>",
-      "rewritten": "<professional reframe that passes ATS>",
-      "explanation": "<why this version works better>"
+      "action": "<specific action>",
+      "estimated_score_gain": <integer, points gained>,
+      "effort": "low" | "medium" | "high"
     }
-  ],
-  "strengths": ["<what the resume does well for ATS>"],
-  "quick_wins": ["<specific small change with big ATS impact>"]
+  ]
 }`
 
     const result = await model.generateContent(prompt)
@@ -145,10 +199,10 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         return { error: 'Could not read text from the file. Please try a text-based PDF.' }
     }
 
-    // Fetch profile for context
+    // Fetch profile for context (include break_reason)
     const { data: profile } = await supabase
         .from('profiles')
-        .select('target_role, industry, break_duration')
+        .select('target_role, industry, break_duration, break_reason')
         .eq('id', user.id)
         .single()
 
