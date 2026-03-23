@@ -661,6 +661,18 @@ export default function ResumePage() {
                 <p className="mt-2 text-lg text-slate-500">Our AI scans for ATS red flags, detects disguised gaps, and gives you 3-tier rewrites to pass automated filters</p>
             </div>
             <UploadZone onFile={handleFile} />
+
+            <div className="text-sm text-muted-foreground border rounded-lg p-3 mt-4">
+                <p className="font-medium mb-1">
+                    🔒 Your privacy is protected
+                </p>
+                <ul className="space-y-1 text-xs">
+                    <li>• Contact information is removed before AI analysis</li>
+                    <li>• Your resume file is deleted immediately after analysis completes</li>
+                    <li>• Only the analysis insights are stored, not your resume</li>
+                    <li>• Files are encrypted in transit and at rest</li>
+                </ul>
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
                 {[
                     { icon: Shield, title: 'Gap Detection', desc: 'Detects explicit, hidden, and disguised gaps — including fake freelance periods', color: 'bg-red-50 text-red-600' },

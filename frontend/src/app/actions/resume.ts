@@ -38,6 +38,48 @@ async function extractText(buffer: Buffer, mimeType: string): Promise<string> {
 
 // ── Gemini Analysis ───────────────────────────────────────────────────────────
 
+function stripContactInfo(text: string): string {
+  return text
+    // Remove email addresses
+    .replace(
+      /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 
+      "[EMAIL REDACTED]"
+    )
+    // Remove phone numbers (various formats)
+    .replace(
+      /(\+\d{1,3}[\s.-])?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/g,
+      "[PHONE REDACTED]"
+    )
+    .replace(
+      /(\+91[\s.-])?\d{10}/g,
+      "[PHONE REDACTED]"
+    )
+    // Remove physical addresses (street numbers)
+    .replace(
+      /\d+\s+[A-Z][a-z]+\s+(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)/g,
+      "[ADDRESS REDACTED]"
+    )
+    // Remove LinkedIn URLs
+    .replace(
+      /linkedin\.com\/in\/[a-zA-Z0-9-]+/g,
+      "[LINKEDIN REDACTED]"
+    )
+    // Remove GitHub URLs
+    .replace(
+      /github\.com\/[a-zA-Z0-9-]+/g,
+      "[GITHUB REDACTED]"
+    )
+    // Remove personal website URLs
+    .replace(
+      /https?:\/\/(?!www\.coursera|www\.udemy|university)[^\s]+/g,
+      "[URL REDACTED]"
+    )
+    // Remove Aadhar numbers (12 digit Indian ID)
+    .replace(/\d{4}\s\d{4}\s\d{4}/g, "[ID REDACTED]")
+    // Remove PAN numbers
+    .replace(/[A-Z]{5}[0-9]{4}[A-Z]{1}/g, "[PAN REDACTED]")
+}
+
 async function analyseWithGemini(resumeText: string, profile: any) {
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
@@ -155,11 +197,21 @@ export async function uploadAndAnalyseResume(formData: FormData) {
     if (!file) return { error: 'No file provided' }
 
     // Validate file type
-    const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-    const isPdf = file.type === 'application/pdf' || file.name.endsWith('.pdf')
-    const isDocx = file.type === allowedTypes[1] || file.name.endsWith('.docx')
-    if (!isPdf && !isDocx) return { error: 'Only PDF and DOCX files are accepted' }
-    if (file.size > 5 * 1024 * 1024) return { error: 'File must be under 5MB' }
+    const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+    const ALLOWED_TYPES = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ]
+
+    if (file.size > MAX_FILE_SIZE) {
+        return { error: "File too large. Maximum size is 5MB." }
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+        return { error: "Invalid file type. Only PDF and DOCX allowed." }
+    }
+
+    const isPdf = file.type === 'application/pdf'
 
     const supabase = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -180,18 +232,22 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         })
 
     if (uploadError) {
-        console.error('Storage upload error:', uploadError)
+        console.error('Storage upload error:', uploadError.message)
         return { error: `Upload failed: ${uploadError.message}` }
     }
 
-    const { data: { publicUrl } } = supabase.storage.from('resumes').getPublicUrl(storagePath)
+    const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+        .from('resumes')
+        .createSignedUrl(storagePath, 3600)
+
+    const fileUrl = signedUrlError ? null : signedUrlData.signedUrl
 
     // Extract text
     let resumeText: string
     try {
         resumeText = await extractText(buffer, isPdf ? 'pdf' : 'docx')
     } catch (e: any) {
-        console.error('Text extraction error:', e)
+        console.error('Text extraction error on file processing.')
         return { error: 'Could not extract text from file. Please ensure the file is not password-protected.' }
     }
 
@@ -209,9 +265,11 @@ export async function uploadAndAnalyseResume(formData: FormData) {
     // Analyse with Gemini
     let analysis: any
     try {
-        analysis = await analyseWithGemini(resumeText, profile)
+        const sanitizedText = stripContactInfo(resumeText)
+        console.log("Resume text extracted, length:", sanitizedText.length, "characters")
+        analysis = await analyseWithGemini(sanitizedText, profile)
     } catch (e: any) {
-        console.error('Gemini analysis error:', e)
+        console.error('Gemini analysis error during processing.')
         return { error: 'AI analysis failed. Please try again in a few moments.' }
     }
 
@@ -220,7 +278,7 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         .from('resume_analyses')
         .insert({
             user_id: user.id,
-            file_url: publicUrl,
+            file_url: fileUrl,
             file_name: file.name,
             ats_score: analysis.ats_score,
             gap_risk_level: analysis.gap_risk_level,
@@ -230,8 +288,25 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         .single()
 
     if (dbError) {
-        console.error('DB save error:', dbError)
+        console.error('DB save error:', dbError.message)
         return { error: 'Analysis complete but failed to save results.' }
+    }
+
+    // Security: Immediately delete the file from Supabase Storage
+    const { error: deleteError } = await supabase
+        .storage
+        .from("resumes")
+        .remove([storagePath])
+
+    if (deleteError) {
+        console.error("Failed to delete resume file:", deleteError.message)
+        // Non-critical, scheduled cleanup will catch it
+    } else {
+        // Update to set file_url to null after successful deletion
+        await supabase
+            .from("resume_analyses")
+            .update({ file_url: null })
+            .eq("id", saved.id)
     }
 
     return { success: true, analysis: saved }
