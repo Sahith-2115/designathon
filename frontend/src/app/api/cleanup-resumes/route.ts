@@ -20,9 +20,10 @@ export async function GET(request: Request) {
 
   // Delete files older than 24 hours
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000)
-  const toDelete = files?.filter(f => 
-    new Date(f.created_at) < cutoff
-  ).map(f => f.name) || []
+  const toDelete = files?.filter(f => {
+    if (!f.created_at) return false
+    return new Date(f.created_at) < cutoff
+  }).map(f => f.name) || []
 
   if (toDelete.length > 0) {
     await supabase.storage
