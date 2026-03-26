@@ -272,6 +272,13 @@ export function DashboardClient({
                                     <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-[oklch(0.55_0.22_260)]" />
                                 )}
                             </button>
+                            <button onClick={() => router.push('/dashboard/negotiate')} className="group flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 shadow-sm transition-all hover:border-[oklch(0.7_0.1_260)] hover:bg-[oklch(0.97_0.03_260)]">
+                                <div className="flex items-center gap-2">
+                                    <TrendingUp className="h-4 w-4 text-[oklch(0.5_0.22_260)]" />
+                                    <span className="text-sm font-semibold text-slate-700 group-hover:text-[oklch(0.4_0.15_260)]">Practice Salary Negotiation</span>
+                                </div>
+                                <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-[oklch(0.55_0.22_260)]" />
+                            </button>
                         </div>
                     </div>
 
