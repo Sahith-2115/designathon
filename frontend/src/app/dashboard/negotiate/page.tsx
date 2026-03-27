@@ -33,6 +33,8 @@ export default function NegotiatePage() {
     // Results State
     const [report, setReport] = useState<any>(null)
 
+    console.log("Current messages:", messages)
+
     useEffect(() => {
         async function loadProfile() {
             const supabase = createBrowserClient(
@@ -101,6 +103,7 @@ export default function NegotiatePage() {
         ].join(" ")
         
         setMessages([{ role: 'manager', content: firstMessage }])
+        console.log("First message set:", firstMessage)
         setPageState('negotiating')
         setSending(false)
     }
@@ -290,7 +293,7 @@ export default function NegotiatePage() {
                         </div>
                     )}
 
-                    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 min-h-0">
                         {messages.map((m, i) => (
                             <div key={i} className={`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                                 <div className={`max-w-[85%] md:max-w-[70%] rounded-2xl px-5 py-3.5 leading-relaxed \${
