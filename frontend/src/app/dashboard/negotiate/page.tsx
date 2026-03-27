@@ -89,7 +89,16 @@ export default function NegotiatePage() {
         setSessionId(session.id)
         setInitialOffer(offer)
         
-        const firstMessage = \`Hi there. We are absolutely thrilled to extend you an offer for the \${profile.target_role} position. Based on your profile, we are prepared to offer a base salary of \${formatSalary(offer)}. We'd love to have you on the team. What are your thoughts?\`
+        const firstMessage = [
+            "Hi there. We are absolutely thrilled to extend",
+            "you an offer for the",
+            profile.target_role,
+            "position. Based on your profile, we are prepared",
+            "to offer a base salary of",
+            formatSalary(offer) + ".",
+            "We'd love to have you on the team.",
+            "What are your thoughts?"
+        ].join(" ")
         
         setMessages([{ role: 'manager', content: firstMessage }])
         setPageState('negotiating')
@@ -224,7 +233,7 @@ export default function NegotiatePage() {
                             <div 
                                 key={s.id} 
                                 onClick={() => setScenario(s.id)}
-                                className={\`cursor-pointer rounded-2xl border-2 p-5 transition-all \${scenario === s.id ? s.color + ' ring-4 ring-opacity-30 ring-current' : 'border-slate-100 bg-white hover:border-slate-300'}\`}
+                                className={`cursor-pointer rounded-2xl border-2 p-5 transition-all \${scenario === s.id ? s.color + ' ring-4 ring-opacity-30 ring-current' : 'border-slate-100 bg-white hover:border-slate-300'}`}
                             >
                                 <h4 className="font-bold text-slate-800">{s.title}</h4>
                                 <p className="mt-1 text-sm opacity-80">{s.desc}</p>
@@ -283,12 +292,12 @@ export default function NegotiatePage() {
 
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
                         {messages.map((m, i) => (
-                            <div key={i} className={\`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}\`}>
-                                <div className={\`max-w-[85%] md:max-w-[70%] rounded-2xl px-5 py-3.5 leading-relaxed \${
+                            <div key={i} className={`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                <div className={`max-w-[85%] md:max-w-[70%] rounded-2xl px-5 py-3.5 leading-relaxed \${
                                     m.role === 'manager' 
                                     ? 'bg-slate-100 text-slate-800 rounded-tl-none' 
                                     : 'bg-[oklch(0.55_0.22_260)] text-white rounded-tr-none'
-                                }\`}>
+                                }`}>
                                     {m.content}
                                 </div>
                             </div>
@@ -365,7 +374,7 @@ export default function NegotiatePage() {
                         <div className="space-y-3">
                             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-400 flex justify-between items-center">
                                 Live Scoring
-                                <span className={\`text-sm font-black \${liveScore >= 70 ? 'text-emerald-500' : liveScore >= 40 ? 'text-amber-500' : 'text-red-500'}\`}>
+                                <span className={`text-sm font-black \${liveScore >= 70 ? 'text-emerald-500' : liveScore >= 40 ? 'text-amber-500' : 'text-red-500'}`}>
                                     {liveScore}/100
                                 </span>
                             </h4>
@@ -377,7 +386,7 @@ export default function NegotiatePage() {
                             ) : (
                                 <div className="space-y-2 flex flex-col-reverse">
                                     {liveFeedback.map((fb, i) => (
-                                        <div key={i} className={\`rounded-xl p-3 text-sm flex items-start gap-2 border \${fb.includes('Smart') || fb.includes('Excellent') ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-red-50 border-red-100 text-red-800'}\`}>
+                                        <div key={i} className={`rounded-xl p-3 text-sm flex items-start gap-2 border \${fb.includes('Smart') || fb.includes('Excellent') ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-red-50 border-red-100 text-red-800'}`}>
                                             {fb.includes('Smart') || fb.includes('Excellent') ? <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-500" /> : <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-500" />}
                                             {fb}
                                         </div>
@@ -449,18 +458,18 @@ export default function NegotiatePage() {
                         <p className="text-5xl font-black text-slate-900">{formatSalary(report.finalOutcome)}</p>
                         <div className="mt-3 flex flex-wrap gap-2 justify-center md:justify-start">
                             <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">+{formatSalary(diff)} from initial</span>
-                            <span className={\`rounded-full px-3 py-1 text-xs font-bold \${percentVsMedian >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}\`}>
+                            <span className={`rounded-full px-3 py-1 text-xs font-bold \${percentVsMedian >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
                                 {percentVsMedian >= 0 ? '+' : ''}{percentVsMedian}% vs Median
                             </span>
                         </div>
                     </div>
                     <div className="mt-6 md:mt-0 flex flex-col items-center md:items-end">
-                        <div className={\`flex h-20 w-20 items-center justify-center rounded-3xl border-4 shadow-inner \${
+                        <div className={`flex h-20 w-20 items-center justify-center rounded-3xl border-4 shadow-inner \${
                             report.outcome_assessment === 'excellent' ? 'bg-emerald-100 border-emerald-300 text-emerald-600' :
                             report.outcome_assessment === 'good' ? 'bg-blue-100 border-blue-300 text-blue-600' :
                             report.outcome_assessment === 'fair' ? 'bg-amber-100 border-amber-300 text-amber-600' :
                             'bg-red-100 border-red-300 text-red-600'
-                        }\`}>
+                        }`}>
                             <TrendingUp className="h-8 w-8" />
                         </div>
                         <p className="mt-2 text-sm font-bold uppercase tracking-widest text-slate-400">{report.outcome_assessment} Outcome</p>
@@ -479,7 +488,7 @@ export default function NegotiatePage() {
                             <div className="relative flex justify-center items-center">
                                 <svg className="h-16 w-16 -rotate-90" viewBox="0 0 36 36">
                                     <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#E2E8F0" strokeWidth="3" />
-                                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#7E22CE" strokeWidth="3" strokeDasharray={\`\${s.val}, 100\`} />
+                                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#7E22CE" strokeWidth="3" strokeDasharray={`\${s.val}, 100`} />
                                 </svg>
                                 <span className="absolute text-sm font-black text-slate-800">{s.val}</span>
                             </div>
