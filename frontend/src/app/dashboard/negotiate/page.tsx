@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
-import { getSalaryRange, formatSalary } from '@/lib/salary-data'
+import { getSalaryRange, formatSalary } from '@/lib/salary/salary-data'
 import { scoreUserMessage } from '@/lib/negotiation-scorer'
 import { createNegotiationSession, sendNegotiationMessage, analyseNegotiation } from '@/app/actions/negotiate'
 import { ChevronRight, ArrowRight, TrendingUp, HelpCircle, User, Bot, Loader2, Award, Zap, AlertTriangle, MessageSquare, CheckCircle2, RotateCcw } from 'lucide-react'

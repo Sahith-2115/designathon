@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import Link from 'next/link'
-import { formatSalary } from '@/lib/salary-data'
+import { formatSalary } from '@/lib/salary/salary-data'
 import { ArrowLeft, TrendingUp, Calendar, ChevronRight } from 'lucide-react'
 
 export default function NegotiationHistoryPage() {
@@ -62,12 +62,12 @@ export default function NegotiationHistoryPage() {
                                     <h3 className="font-bold text-slate-800">{s.target_role}</h3>
                                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">{s.status === 'completed' ? 'Finished' : 'Incomplete'}</span>
                                     {s.outcome_type && (
-                                        <span className={\`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest \${
+                                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
                                             s.outcome_type === 'excellent' ? 'bg-emerald-100 text-emerald-700' :
                                             s.outcome_type === 'good' ? 'bg-emerald-50 text-emerald-600' :
                                             s.outcome_type === 'fair' ? 'bg-amber-100 text-amber-700' :
                                             'bg-red-100 text-red-700'
-                                        }\`}>
+                                        }`}>
                                             {s.outcome_type}
                                         </span>
                                     )}
