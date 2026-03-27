@@ -132,6 +132,25 @@ Rules:
     return managerResponse
 }
 
+export interface CoachingReport {
+    overall_score: number;
+    anchoring_score: number;
+    confidence_score: number;
+    strategy_score: number;
+    outcome_assessment: 'excellent' | 'good' | 'fair' | 'poor';
+    amount_left_on_table: number;
+    strengths: string[];
+    mistakes: {
+        what_happened: string;
+        better_approach: string;
+        example_phrase: string;
+    }[];
+    best_moment: string;
+    worst_moment: string;
+    coach_summary: string;
+    next_practice_focus: string;
+}
+
 export async function analyseNegotiation(sessionId: string, context: {
     targetRole: string,
     industry: string,
@@ -152,7 +171,7 @@ export async function analyseNegotiation(sessionId: string, context: {
     )
 
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
-    const conversationTranscript = context.messages.map(m => \`[\${m.role.toUpperCase()}]: \${m.content}\`).join('\\n\\n')
+    const conversationTranscript = context.messages.map(m => `[${m.role.toUpperCase()}]: ${m.content}`).join('\n\n')
 
     const prompt = `You are a negotiation coach specialising in helping women returners.
 
@@ -192,7 +211,7 @@ Return ONLY valid JSON:
 
     const result = await model.generateContent(prompt)
     const text = result.response.text().trim().replace(/^```json\n?/, '').replace(/\n?```$/, '')
-    const analysis = JSON.parse(text)
+    const analysis: CoachingReport = JSON.parse(text)
 
     // Save analysis and mark complete
     const { data: updated } = await supabase
@@ -215,5 +234,5 @@ Return ONLY valid JSON:
         .select()
         .single()
 
-    return analysis
+    return analysis as CoachingReport
 }
