@@ -298,15 +298,31 @@ export default function NegotiatePage() {
 
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 min-h-0">
                         {messages.map((m, i) => (
-                            <div key={i} className={`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                                <div className={`max-w-[85%] md:max-w-[70%] rounded-2xl px-5 py-3.5 leading-relaxed \${
-                                    m.role === 'manager' 
-                                    ? 'bg-gray-100 text-gray-900 rounded-tl-none' 
-                                    : 'bg-purple-600 text-white rounded-tr-none'
-                                }`}>
-                                    {m.content}
-                                </div>
+                          <div 
+                            key={i} 
+                            style={{
+                              display: 'flex',
+                              justifyContent: m.role === 'user' 
+                                ? 'flex-end' : 'flex-start',
+                              marginBottom: '16px'
+                            }}
+                          >
+                            <div 
+                              style={{
+                                maxWidth: '70%',
+                                padding: '12px 16px',
+                                borderRadius: '12px',
+                                backgroundColor: m.role === 'manager' 
+                                  ? '#F1F5F9' : '#7C3AED',
+                                color: m.role === 'manager' 
+                                  ? '#1E293B' : '#FFFFFF',
+                                fontSize: '14px',
+                                lineHeight: '1.6'
+                              }}
+                            >
+                              {m.content}
                             </div>
+                          </div>
                         ))}
                         {sending && (
                             <div className="flex justify-start">
