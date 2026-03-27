@@ -135,12 +135,16 @@ Rules:
         systemInstruction: systemPrompt,
         contents: messages,
         generationConfig: {
-            maxOutputTokens: 150,
+            maxOutputTokens: 300,
             temperature: 0.8
         }
     })
 
-    const managerResponse = result.response.text()
+    const responseText = result.response.text().trim()
+    const endsWithPunctuation = /[.!?]$/.test(responseText)
+    const managerResponse = endsWithPunctuation 
+        ? responseText 
+        : responseText + "..."
 
     // Save strictly to DB
     const freshMessages = [
