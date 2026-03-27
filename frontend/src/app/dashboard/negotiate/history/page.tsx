@@ -40,8 +40,8 @@ export default function NegotiationHistoryPage() {
             </Link>
 
             <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[oklch(0.95_0.05_260)]">
-                    <TrendingUp className="h-6 w-6 text-[oklch(0.55_0.22_260)]" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50">
+                    <TrendingUp className="h-6 w-6 text-purple-600" />
                 </div>
                 <div>
                     <h1 className="text-2xl font-black text-slate-900">Negotiation History</h1>
@@ -56,7 +56,7 @@ export default function NegotiationHistoryPage() {
             ) : (
                 <div className="grid gap-4">
                     {sessions.map((s, i) => (
-                        <div key={i} className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 hover:border-[oklch(0.7_0.15_260)] transition-all">
+                        <div key={i} className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 hover:border-purple-300 transition-all">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <h3 className="font-bold text-slate-800">{s.target_role}</h3>

@@ -205,9 +205,9 @@ export default function NegotiatePage() {
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Minimum</p>
                             <p className="text-xl font-black text-slate-800 mt-1">{formatSalary(marketData.min)}</p>
                         </div>
-                        <div className="rounded-xl bg-[oklch(0.95_0.05_260)] border border-[oklch(0.85_0.1_260)] p-4 ring-2 ring-[oklch(0.55_0.22_260)]/20">
-                            <p className="text-xs font-bold text-[oklch(0.5_0.22_260)] uppercase tracking-widest">Median</p>
-                            <p className="text-2xl font-black text-[oklch(0.3_0.15_260)] mt-0.5">{formatSalary(marketData.median)}</p>
+                        <div className="rounded-xl bg-purple-50 border border-purple-200 p-4 ring-2 ring-purple-600/20">
+                            <p className="text-xs font-bold text-purple-700 uppercase tracking-widest">Median</p>
+                            <p className="text-2xl font-black text-purple-900 mt-0.5">{formatSalary(marketData.median)}</p>
                         </div>
                         <div className="rounded-xl bg-slate-50 p-4 border border-slate-100">
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Maximum</p>
@@ -218,8 +218,8 @@ export default function NegotiatePage() {
 
                 <div className="space-y-4">
                     <h3 className="font-bold text-slate-800">What salary will you target?</h3>
-                    <div className="rounded-2xl border border-[oklch(0.9_0.05_260)] bg-white p-6 md:p-8 flex flex-col items-center">
-                        <span className="text-4xl font-black text-[oklch(0.55_0.22_260)] mb-6">{formatSalary(userTarget)}</span>
+                    <div className="rounded-2xl border border-purple-100 bg-white p-6 md:p-8 flex flex-col items-center">
+                        <span className="text-4xl font-black text-purple-600 mb-6">{formatSalary(userTarget)}</span>
                         <input 
                             type="range" 
                             min={marketData.min} 
@@ -227,7 +227,7 @@ export default function NegotiatePage() {
                             step={50000}
                             value={userTarget} 
                             onChange={(e) => setUserTarget(parseInt(e.target.value))}
-                            className="w-full accent-[oklch(0.55_0.22_260)]"
+                            className="w-full accent-purple-600"
                         />
                     </div>
                 </div>
@@ -255,7 +255,7 @@ export default function NegotiatePage() {
                     <button 
                         onClick={startNegotiation} 
                         disabled={sending}
-                        className="rounded-xl bg-[oklch(0.55_0.22_260)] px-6 py-3 font-bold text-white shadow-md hover:bg-[oklch(0.5_0.22_260)] transition-all flex items-center gap-2"
+                        className="rounded-xl bg-purple-600 px-6 py-3 font-bold text-white shadow-md hover:bg-purple-700 transition-all flex items-center gap-2"
                     >
                         {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Start Negotiation'}
                     </button>
@@ -280,7 +280,7 @@ export default function NegotiatePage() {
                             </div>
                             <div>
                                 <h2 className="font-bold text-slate-800 tracking-tight">Hiring Manager</h2>
-                                <p className="text-[10px] uppercase font-bold text-[oklch(0.5_0.2_260)] tracking-widest">{profile.industry}</p>
+                                <p className="text-[10px] uppercase font-bold text-purple-700 tracking-widest">{profile.industry}</p>
                             </div>
                         </div>
                         <div className="text-right">
@@ -301,8 +301,8 @@ export default function NegotiatePage() {
                             <div key={i} className={`flex \${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                                 <div className={`max-w-[85%] md:max-w-[70%] rounded-2xl px-5 py-3.5 leading-relaxed \${
                                     m.role === 'manager' 
-                                    ? 'bg-slate-100 text-slate-800 rounded-tl-none' 
-                                    : 'bg-[oklch(0.55_0.22_260)] text-white rounded-tr-none'
+                                    ? 'bg-gray-100 text-gray-900 rounded-tl-none' 
+                                    : 'bg-purple-600 text-white rounded-tr-none'
                                 }`}>
                                     {m.content}
                                 </div>
@@ -331,7 +331,7 @@ export default function NegotiatePage() {
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
                                     placeholder="Type your response... (focus on your value)"
-                                    className="flex-1 resize-none rounded-xl border border-slate-300 p-3 outline-none focus:border-[oklch(0.55_0.22_260)] focus:ring-1 focus:ring-[oklch(0.55_0.22_260)] h-20"
+                                    className="flex-1 resize-none rounded-xl border border-slate-300 p-3 outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600 h-20"
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
                                     }}
@@ -340,7 +340,7 @@ export default function NegotiatePage() {
                                     <button 
                                         onClick={sendMessage} 
                                         disabled={sending || !input.trim()}
-                                        className="rounded-xl flex-1 bg-[oklch(0.55_0.22_260)] px-6 font-bold text-white transition-all hover:bg-[oklch(0.5_0.22_260)] disabled:opacity-50"
+                                        className="rounded-xl flex-1 bg-purple-600 px-6 font-bold text-white transition-all hover:bg-purple-700 disabled:opacity-50"
                                     >
                                         Send
                                     </button>
@@ -357,7 +357,7 @@ export default function NegotiatePage() {
 
                 {/* Right Side: Coaching Panel */}
                 <div className="w-full md:w-[350px] lg:w-[400px] bg-slate-50 flex flex-col shadow-inner overflow-y-auto">
-                    <div className="p-5 border-b bg-white flex items-center gap-2 text-[oklch(0.55_0.22_260)]">
+                    <div className="p-5 border-b bg-white flex items-center gap-2 text-purple-600">
                         <Zap className="h-5 w-5" />
                         <h3 className="font-bold">Live Coaching Panel</h3>
                     </div>
@@ -367,7 +367,7 @@ export default function NegotiatePage() {
                         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Your Goal</p>
                             <div className="flex items-center justify-between">
-                                <span className="font-bold text-[oklch(0.55_0.22_260)]">Initial Ask:</span>
+                                <span className="font-bold text-purple-600">Initial Ask:</span>
                                 <span className="font-black text-lg">{formatSalary(userTarget)}</span>
                             </div>
                             <div className="pt-3 border-t flex justify-between text-xs font-semibold text-slate-500">
@@ -424,8 +424,8 @@ export default function NegotiatePage() {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center p-6 space-y-6">
                 <div className="relative">
-                    <div className="absolute -inset-4 rounded-full bg-[oklch(0.95_0.05_260)] animate-ping" />
-                    <div className="relative flex h-24 w-24 items-center justify-center rounded-2xl bg-[oklch(0.55_0.22_260)] text-white shadow-xl">
+                    <div className="absolute -inset-4 rounded-full bg-purple-50 animate-ping" />
+                    <div className="relative flex h-24 w-24 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-xl">
                         <Award className="h-10 w-10 animate-pulse" />
                     </div>
                 </div>
