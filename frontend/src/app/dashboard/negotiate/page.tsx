@@ -91,19 +91,22 @@ export default function NegotiatePage() {
         setSessionId(session.id)
         setInitialOffer(offer)
         
-        const firstMessage = [
-            "Hi there. We are absolutely thrilled to extend",
-            "you an offer for the",
-            profile.target_role,
-            "position. Based on your profile, we are prepared",
-            "to offer a base salary of",
-            formatSalary(offer) + ".",
-            "We'd love to have you on the team.",
-            "What are your thoughts?"
-        ].join(" ")
+        const openingResponse = await sendNegotiationMessage(
+            session.id,
+            "START_NEGOTIATION",
+            [],
+            {
+                industry: profile.industry,
+                targetRole: profile.target_role,
+                budgetMin: marketData.min,
+                budgetMax: marketData.max * 1.1,
+                initialOffer: offer,
+                isOpening: true
+            }
+        )
         
-        setMessages([{ role: 'manager', content: firstMessage }])
-        console.log("First message set:", firstMessage)
+        setMessages([{ role: 'manager', content: openingResponse }])
+        console.log("First message set:", openingResponse)
         setPageState('negotiating')
         setSending(false)
     }

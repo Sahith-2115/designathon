@@ -3,6 +3,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { formatSalary } from '@/lib/salary/salary-data'
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
 
@@ -59,7 +60,8 @@ export async function sendNegotiationMessage(
         targetRole: string,
         budgetMin: number,
         budgetMax: number,
-        initialOffer: number
+        initialOffer: number,
+        isOpening?: boolean
     }
 ) {
     const user = await getAuthUser()
@@ -73,6 +75,30 @@ export async function sendNegotiationMessage(
     )
 
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
+
+    if (context.isOpening || userMessage === "START_NEGOTIATION") {
+        const openingPrompt = `You are a hiring manager.
+Start the salary negotiation by welcoming the candidate and making your initial offer.
+
+Role: ${context.targetRole}
+Your initial offer to make: ${formatSalary(context.initialOffer)}
+Industry: ${context.industry}
+
+Make the opening offer naturally in 2-3 sentences.
+Be warm but professional. State the salary clearly.
+Do not ask questions yet — just present the offer.`
+
+        const result = await model.generateContent(openingPrompt)
+        const managerResponse = result.response.text()
+
+        await supabase
+            .from('negotiation_sessions')
+            .update({ messages: [{ role: 'manager', content: managerResponse }] })
+            .eq('id', sessionId)
+            .eq('user_id', user.id)
+
+        return managerResponse
+    }
 
     const systemPrompt = `You are a realistic hiring manager at a ${context.industry} company conducting a salary negotiation with a candidate returning to work after a career break.
 
