@@ -212,9 +212,9 @@ Industry: ${context.industry}
 Market median: ${context.marketMedian}
 Initial offer: ${context.initialOffer}
 User's target: ${context.userTarget}
-Final outcome: ${context.finalOutcome}
+FINAL AGREED OUTCOME: ${context.finalOutcome}
 
-Full conversation:
+Full conversation (including system notes):
 ${conversationTranscript}
 
 Return ONLY valid JSON:

@@ -151,14 +151,44 @@ export default function NegotiatePage() {
     const endSession = async () => {
         setPageState('analysing')
         
+        function extractSalaryNumber(text: string): number | null {
+            const patterns = [
+                /₹?\s*(\d+(?:\.\d+)?)\s*(?:L|lakh|lakhs)/gi,
+                /₹?\s*(\d+(?:\.\d+)?)\s*(?:Cr|crore|crores)/gi,
+                /(\d{6,8})/g
+            ]
+            
+            for (const pattern of patterns) {
+                const matches = [...text.matchAll(pattern)]
+                if (matches.length > 0) {
+                    const lastMatch = matches[matches.length - 1]
+                    let value = parseFloat(lastMatch[1].replace(/,/g, ''))
+                    
+                    if (text.toLowerCase().includes('l') && value < 1000) {
+                        value = value * 100000
+                    }
+                    if (text.toLowerCase().includes('cr') && value < 100) {
+                        value = value * 10000000
+                    }
+                    
+                    if (value > 100000) return Math.round(value)
+                }
+            }
+            return null
+        }
+
         try {
-            // Find final agreed number if possible, basic heuristic: grab last number from manager
+            const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')?.content || ""
             const lastManagerMsg = [...messages].reverse().find(m => m.role === 'manager')?.content || ""
-            const numbers = lastManagerMsg.match(/[\\d,]+(?:L|Cr)?/g)
-            let finalNumber = initialOffer
-            if (numbers) {
-                const parsed = parseInt(numbers[numbers.length-1].replace(/,/g, ''))
-                if (parsed > 100000) finalNumber = parsed
+
+            let finalNumber = extractSalaryNumber(lastUserMsg) || 
+                              extractSalaryNumber(lastManagerMsg) || 
+                              initialOffer
+
+            const minRealistic = marketData!.min * 0.5
+            const maxRealistic = marketData!.max * 2
+            if (finalNumber < minRealistic || finalNumber > maxRealistic) {
+                finalNumber = initialOffer
             }
 
             const rep = await analyseNegotiation(sessionId, {
@@ -168,10 +198,12 @@ export default function NegotiatePage() {
                 initialOffer: initialOffer,
                 userTarget: userTarget,
                 finalOutcome: finalNumber,
-                messages: messages
+                messages: [
+                    ...messages,
+                    { role: 'manager', content: `[SYSTEM_NOTE: The candidate's final accepted offer was: ₹${formatSalary(finalNumber)}]` }
+                ]
             })
             
-            // Re-attach finalNumber manually as it's not strictly sent back inside rep but we need it for UI
             setReport({ ...rep, finalOutcome: finalNumber })
             setPageState('results')
         } catch (e) {
