@@ -16,7 +16,10 @@ const profileSchema = z.object({
     break_reason: z.string().min(1),
     break_activities: z.string().min(10),
     proud_of: z.string().optional(),
-    selected_skills: z.array(z.string()).min(3, 'Please select at least 3 skills'),
+    selected_skills: z.array(z.object({
+        name: z.string(),
+        is_custom: z.boolean(),
+    })).min(3, 'Please select at least 3 skills'),
 })
 
 export type ProfilePayload = z.infer<typeof profileSchema>
@@ -78,12 +81,12 @@ export async function saveProfile(payload: ProfilePayload) {
 
     // Insert pre-break skills
     if (selected_skills.length > 0) {
-        const skillRows = selected_skills.map((skill_name) => ({
+        const skillRows = selected_skills.map((s) => ({
             user_id: user.id,
-            skill_name,
+            skill_name: s.name,
             proficiency: 'intermediate' as const,
             last_used: 'Before career break',
-            source: 'pre_break' as const,
+            source: s.is_custom ? ('pre_break_custom' as const) : ('pre_break' as const),
         }))
 
         const { error: skillsError } = await supabase

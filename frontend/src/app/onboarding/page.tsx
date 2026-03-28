@@ -28,7 +28,10 @@ import {
     Briefcase,
     Brain,
     Heart,
+    Plus,
+    X,
 } from 'lucide-react'
+import { getSkillsForRole, DEFAULT_SKILLS } from '@/lib/skills-data'
 
 // ─── Schema ────────────────────────────────────────────────────────────────────
 
@@ -91,36 +94,6 @@ const REASON_MESSAGES: Record<string, string> = {
         '✨ Every career break tells a story of courage. We\'re here to help you tell yours powerfully.',
 }
 
-const SKILL_GROUPS = [
-    {
-        label: 'Leadership & Strategy',
-        skills: [
-            'Team Leadership', 'Strategic Planning', 'Change Management',
-            'Stakeholder Management', 'Conflict Resolution', 'Mentoring',
-        ],
-    },
-    {
-        label: 'Technical',
-        skills: [
-            'Data Analysis', 'Python / SQL', 'Project Management',
-            'Product Management', 'Agile / Scrum', 'Financial Modelling',
-        ],
-    },
-    {
-        label: 'Communication & Marketing',
-        skills: [
-            'Public Speaking', 'Content Strategy', 'Brand Management',
-            'Digital Marketing', 'Copywriting', 'Media Relations', 'Social Media',
-        ],
-    },
-    {
-        label: 'Finance & Operations',
-        skills: [
-            'Budgeting & Forecasting', 'Supply Chain', 'Risk Management',
-            'Compliance', 'Process Improvement', 'Vendor Management', 'Reporting',
-        ],
-    },
-]
 
 // ─── Stepper ───────────────────────────────────────────────────────────────────
 
@@ -186,7 +159,9 @@ export default function OnboardingPage() {
     // Collected data across steps
     const [step1Data, setStep1Data] = useState<Step1Values | null>(null)
     const [step2Data, setStep2Data] = useState<Step2Values | null>(null)
-    const [selectedSkills, setSelectedSkills] = useState<Set<string>>(new Set())
+    // Map of skill name -> isCustom
+    const [selectedSkills, setSelectedSkills] = useState<Map<string, boolean>>(new Map())
+    const [customSkillInput, setCustomSkillInput] = useState('')
 
     // Step 1 form
     const form1 = useForm<Step1Values>({ resolver: zodResolver(step1Schema) })
@@ -198,13 +173,37 @@ export default function OnboardingPage() {
     // Watched break reason for the encouragement message
     const watchedReason = form2.watch('break_reason')
 
-    function toggleSkill(skill: string) {
+    function toggleSkill(skill: string, isCustom = false) {
         setSelectedSkills((prev) => {
-            const next = new Set(prev)
-            next.has(skill) ? next.delete(skill) : next.add(skill)
+            const next = new Map(prev)
+            if (next.has(skill)) {
+                next.delete(skill)
+            } else {
+                next.set(skill, isCustom)
+            }
             return next
         })
     }
+
+    function addCustomSkill(e: React.FormEvent | React.KeyboardEvent) {
+        e.preventDefault()
+        const skill = customSkillInput.trim()
+        if (skill && !selectedSkills.has(skill)) {
+            toggleSkill(skill, true)
+            setCustomSkillInput('')
+        }
+    }
+
+    const roleSkills = step1Data
+        ? getSkillsForRole(step1Data.target_role, step1Data.industry)
+        : DEFAULT_SKILLS
+
+    const skillGroups = [
+        { label: 'Technical', skills: roleSkills.technical },
+        { label: 'Leadership', skills: roleSkills.leadership },
+        { label: 'Communication', skills: roleSkills.communication },
+        { label: 'Finance & Ops', skills: roleSkills.finance_ops },
+    ]
 
     function handleStep1(values: Step1Values) {
         setStep1Data(values)
@@ -231,7 +230,10 @@ export default function OnboardingPage() {
             ...step1Data,
             ...step2Data,
             ...values,
-            selected_skills: Array.from(selectedSkills),
+            selected_skills: Array.from(selectedSkills.entries()).map(([name, is_custom]) => ({
+                name,
+                is_custom,
+            })),
         }
 
         startTransition(async () => {
@@ -430,11 +432,18 @@ export default function OnboardingPage() {
                 {/* ── Step 3: Skills ────────────────────────────────────────────────── */}
                 {step === 2 && (
                     <div className="space-y-6">
-                        <p className="text-sm text-[oklch(0.55_0.03_280)]">
-                            Select the skills you had <strong>before</strong> your career break. Choose at least 3.
-                        </p>
+                        <div className="flex items-center justify-between">
+                            <p className="text-sm text-[oklch(0.55_0.03_280)]">
+                                Select the skills you had <strong>before</strong> your career break. Choose at least 3.
+                            </p>
+                            {step1Data?.target_role && (
+                                <div className="rounded-full bg-[oklch(0.97_0.04_300)] border border-[oklch(0.88_0.08_300)] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[oklch(0.4_0.15_300)]">
+                                    Skills for {step1Data.target_role}
+                                </div>
+                            )}
+                        </div>
 
-                        {SKILL_GROUPS.map((group) => (
+                        {skillGroups.map((group) => (
                             <div key={group.label}>
                                 <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-widest text-[oklch(0.6_0.08_300)]">
                                     {group.label}
@@ -463,16 +472,67 @@ export default function OnboardingPage() {
                             </div>
                         ))}
 
-                        {selectedSkills.size > 0 && (
-                            <p className="text-xs font-medium text-[oklch(0.55_0.22_300)]">
-                                {selectedSkills.size} skill{selectedSkills.size !== 1 ? 's' : ''} selected
-                            </p>
-                        )}
+                        {/* Custom Skills Section */}
+                        <div className="pt-2 border-t border-[oklch(0.92_0.02_280)]">
+                            <Label className="text-xs font-semibold uppercase tracking-widest text-[oklch(0.6_0.08_300)] mb-3 block">
+                                Can&apos;t find your skill? Add it here:
+                            </Label>
+                            
+                            {/* Render Custom Chips */}
+                            <div className="flex flex-wrap gap-2 mb-4">
+                                {Array.from(selectedSkills.entries())
+                                    .filter(([_, isCustom]) => isCustom)
+                                    .map(([skill]) => (
+                                        <div 
+                                            key={skill}
+                                            className="flex items-center gap-1.5 rounded-full border border-[oklch(0.45_0.25_260)] bg-[oklch(0.97_0.03_280)] px-3.5 py-1.5 text-sm font-medium text-[oklch(0.45_0.25_260)]"
+                                        >
+                                            {skill}
+                                            <button 
+                                                type="button" 
+                                                onClick={() => toggleSkill(skill, true)}
+                                                className="hover:text-red-500 transition-colors"
+                                            >
+                                                <X className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    ))}
+                            </div>
+
+                            <div className="flex gap-2">
+                                <Input 
+                                    placeholder="e.g. Quantum Computing, Public Relations..."
+                                    value={customSkillInput}
+                                    onChange={(e) => setCustomSkillInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && addCustomSkill(e)}
+                                    className="border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
+                                />
+                                <Button 
+                                    type="button" 
+                                    variant="outline"
+                                    onClick={addCustomSkill}
+                                    className="border-[oklch(0.55_0.22_300)] text-[oklch(0.55_0.22_300)] hover:bg-[oklch(0.55_0.22_300/0.05)]"
+                                >
+                                    <Plus className="h-4 w-4 mr-1" /> Add
+                                </Button>
+                            </div>
+                        </div>
 
                         <div className="flex items-center justify-between pt-2">
-                            <Button type="button" variant="outline" className="gap-2" onClick={() => setStep(1)}>
-                                <ChevronLeft className="h-4 w-4" /> Back
-                            </Button>
+                            <div className="flex items-center gap-2">
+                                <Button type="button" variant="outline" className="gap-2" onClick={() => setStep(1)}>
+                                    <ChevronLeft className="h-4 w-4" /> Back
+                                </Button>
+                                <div className={cn(
+                                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all duration-300",
+                                    selectedSkills.size >= 3 
+                                        ? "bg-emerald-50 border-emerald-200 text-emerald-600"
+                                        : "bg-amber-50 border-amber-200 text-amber-600"
+                                )}>
+                                    <Brain className="h-3.5 w-3.5" />
+                                    {selectedSkills.size} skills selected
+                                </div>
+                            </div>
                             <Button
                                 type="button"
                                 onClick={handleStep3}
