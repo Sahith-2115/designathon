@@ -669,8 +669,6 @@ export default function ResumePage() {
                 <ul className="space-y-1 text-xs">
                     <li>• Contact information is removed before AI analysis</li>
                     <li>• Your resume file is deleted immediately after analysis completes</li>
-                    <li>• Only the analysis insights are stored, not your resume</li>
-                    <li>• Files are encrypted in transit and at rest</li>
                 </ul>
             </div>
             <div className="grid gap-4 md:grid-cols-3">

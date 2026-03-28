@@ -309,6 +309,26 @@ export async function getInterviewSessions() {
     return { data: data || [], error: null }
 }
 
+export async function deleteInterviewSession(sessionId: string) {
+    const user = await getAuthUser()
+    if (!user) return { error: 'Not authenticated' }
+
+    const supabase = serviceClient()
+    
+    // Defensive manual delete for child records in case cascade fails
+    await supabase.from('interview_answers').delete().eq('session_id', sessionId)
+    await supabase.from('interview_feedback').delete().eq('session_id', sessionId)
+
+    const { error } = await supabase
+        .from('interview_sessions')
+        .delete()
+        .eq('id', sessionId)
+        .eq('user_id', user.id)
+
+    if (error) return { error: error.message }
+    return { error: null }
+}
+
 // ── Fetch single session feedback ─────────────────────────────────────────────
 
 export async function getSessionFeedback(sessionId: string) {

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { User, Mail, Lock, ArrowRight, Loader2, Chrome } from 'lucide-react'
+import { User, Mail, Lock, ArrowRight, Loader2, Chrome, Eye, EyeOff } from 'lucide-react'
 
 const signupSchema = z
     .object({
@@ -36,6 +36,8 @@ export default function SignupPage() {
     const router = useRouter()
     const supabase = createClient()
     const [loading, setLoading] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
     const {
         register,
@@ -153,11 +155,22 @@ export default function SignupPage() {
                             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[oklch(0.65_0.05_280)]" />
                             <Input
                                 id="password"
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 placeholder="Min 8 chars, one uppercase, one number"
                                 {...register('password')}
-                                className="pl-9 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
+                                className="pl-9 pr-10 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.65_0.05_280)] hover:text-[oklch(0.55_0.22_300)] transition-colors"
+                            >
+                                {showPassword ? (
+                                    <EyeOff className="h-4 w-4" />
+                                ) : (
+                                    <Eye className="h-4 w-4" />
+                                )}
+                            </button>
                         </div>
                         {errors.password && (
                             <p className="text-xs text-red-500">{errors.password.message}</p>
@@ -171,11 +184,22 @@ export default function SignupPage() {
                             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[oklch(0.65_0.05_280)]" />
                             <Input
                                 id="confirmPassword"
-                                type="password"
+                                type={showConfirmPassword ? 'text' : 'password'}
                                 placeholder="••••••••"
                                 {...register('confirmPassword')}
-                                className="pl-9 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
+                                className="pl-9 pr-10 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.65_0.05_280)] hover:text-[oklch(0.55_0.22_300)] transition-colors"
+                            >
+                                {showConfirmPassword ? (
+                                    <EyeOff className="h-4 w-4" />
+                                ) : (
+                                    <Eye className="h-4 w-4" />
+                                )}
+                            </button>
                         </div>
                         {errors.confirmPassword && (
                             <p className="text-xs text-red-500">{errors.confirmPassword.message}</p>

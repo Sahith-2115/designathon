@@ -1,37 +1,71 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
 import Link from 'next/link'
 import { formatSalary } from '@/lib/salary/salary-data'
-import { ArrowLeft, TrendingUp, Calendar, ChevronRight } from 'lucide-react'
+import { ArrowLeft, TrendingUp, Calendar, Trash2, Loader2 } from 'lucide-react'
+import { deleteNegotiationSession } from '@/app/actions/negotiate'
+import { toast } from 'sonner'
+import { createBrowserClient } from '@supabase/ssr'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function NegotiationHistoryPage() {
     const [sessions, setSessions] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
     useEffect(() => {
-        async function fetchHistory() {
-            const supabase = createBrowserClient(
-                process.env.NEXT_PUBLIC_SUPABASE_URL!,
-                process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-            )
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) return
-
-            const { data } = await supabase
-                .from('negotiation_sessions')
-                .select('*')
-                .eq('user_id', user.id)
-                .order('created_at', { ascending: false })
-
-            if (data) setSessions(data)
-            setLoading(false)
-        }
         fetchHistory()
     }, [])
 
-    if (loading) return <div className="p-8 text-center text-slate-400">Loading history...</div>
+    async function fetchHistory() {
+        setLoading(true)
+        const supabase = createBrowserClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        )
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return
+
+        const { data } = await supabase
+            .from('negotiation_sessions')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+
+        if (data) setSessions(data)
+        setLoading(false)
+    }
+
+    async function handleDelete() {
+        if (!deletingId) return
+        
+        try {
+            await deleteNegotiationSession(deletingId)
+            toast.success('Session deleted successfully')
+            setSessions(prev => prev.filter(s => s.id !== deletingId))
+        } catch (e: any) {
+            toast.error(e.message || 'Failed to delete session')
+        }
+        setDeletingId(null)
+        setIsConfirmOpen(false)
+    }
+
+    if (loading) return (
+        <div className="flex min-h-[60vh] items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-slate-300" />
+        </div>
+    )
 
     return (
         <div className="min-h-screen p-6 md:p-8 max-w-5xl mx-auto space-y-6">
@@ -56,7 +90,18 @@ export default function NegotiationHistoryPage() {
             ) : (
                 <div className="grid gap-4">
                     {sessions.map((s, i) => (
-                        <div key={i} className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 hover:border-purple-300 transition-all">
+                        <div key={s.id} className="group relative flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 hover:border-purple-300 transition-all">
+                            <button
+                                onClick={() => {
+                                    setDeletingId(s.id)
+                                    setIsConfirmOpen(true)
+                                }}
+                                className="absolute top-4 right-4 p-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                                title="Delete session"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                            </button>
+
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <h3 className="font-bold text-slate-800">{s.target_role}</h3>
@@ -78,7 +123,7 @@ export default function NegotiationHistoryPage() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-6 mr-6 md:mr-8">
                                 <div className="text-right">
                                     <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Final Score</p>
                                     <p className="text-xl font-black text-slate-800">{s.overall_score || '--'}/100</p>
@@ -92,6 +137,24 @@ export default function NegotiationHistoryPage() {
                     ))}
                 </div>
             )}
+
+            <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete your negotiation session
+                            and all recorded messages from our servers.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mail, Lock, Chrome, Sparkles, ArrowRight, Loader2 } from 'lucide-react'
+import { Mail, Lock, Chrome, Sparkles, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
     const router = useRouter()
@@ -21,6 +21,7 @@ export default function LoginPage() {
     const [magicEmail, setMagicEmail] = useState('')
     const [loading, setLoading] = useState(false)
     const [magicSent, setMagicSent] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
 
     async function handlePasswordLogin(e: React.FormEvent) {
         e.preventDefault()
@@ -134,13 +135,24 @@ export default function LoginPage() {
                                     <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[oklch(0.65_0.05_280)]" />
                                     <Input
                                         id="password"
-                                        type="password"
+                                        type={showPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        className="pl-9 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
+                                        className="pl-9 pr-10 border-[oklch(0.88_0.03_280)] focus-visible:ring-[oklch(0.55_0.22_300)]"
                                         required
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.65_0.05_280)] hover:text-[oklch(0.55_0.22_300)] transition-colors"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="h-4 w-4" />
+                                        ) : (
+                                            <Eye className="h-4 w-4" />
+                                        )}
+                                    </button>
                                 </div>
                             </div>
 
