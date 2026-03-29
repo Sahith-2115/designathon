@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { formatSalary } from '@/lib/salary/salary-data'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
 
@@ -74,6 +75,12 @@ export async function sendNegotiationMessage(
         { cookies: { getAll: () => cookieStore.getAll(), setAll: () => { } } }
     )
 
+    // ── Rate Limit Check ──────────────────────────────────────────────────────
+    const { allowed } = await checkRateLimit(user.id, 'negotiate')
+    if (!allowed) {
+        return { error: 'RATE_LIMIT_EXCEEDED', data: null }
+    }
+
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
     if (context.isOpening || userMessage === "START_NEGOTIATION") {
@@ -97,7 +104,7 @@ Do not ask questions yet — just present the offer.`
             .eq('id', sessionId)
             .eq('user_id', user.id)
 
-        return managerResponse
+        return { data: managerResponse, error: null }
     }
 
     const systemPrompt = `You are a realistic hiring manager at a ${context.industry} company conducting a salary negotiation with a candidate returning to work after a career break.
@@ -159,7 +166,7 @@ Rules:
         .eq('id', sessionId)
         .eq('user_id', user.id)
 
-    return managerResponse
+    return { data: managerResponse, error: null }
 }
 
 export interface CoachingReport {

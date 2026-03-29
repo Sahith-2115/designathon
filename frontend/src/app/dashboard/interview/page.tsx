@@ -521,6 +521,15 @@ export default function InterviewPage() {
         setAnalysisProgress(100)
         await new Promise(r => setTimeout(r, 500))
 
+        if (aiRes.error === 'RATE_LIMIT_EXCEEDED') {
+            toast.error("You've used all 3 interview AI calls for today. Resets at midnight.", {
+                description: "Master your current answers while you wait for the next slot!",
+                duration: 5000,
+            })
+            setAppState('interview')
+            return
+        }
+
         if (aiRes.error || !aiRes.data) {
             toast.error(aiRes.error || 'Analysis failed. Please try again.')
             setAppState('interview')

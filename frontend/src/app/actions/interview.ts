@@ -4,6 +4,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
 
@@ -148,6 +149,12 @@ export async function analyseInterview(sessionId: string) {
     if (!user) return { error: 'Not authenticated', data: null }
 
     const supabase = serviceClient()
+
+    // ── Rate Limit Check ──────────────────────────────────────────────────────
+    const { allowed } = await checkRateLimit(user.id, 'interview')
+    if (!allowed) {
+        return { error: 'RATE_LIMIT_EXCEEDED', data: null }
+    }
 
     // Fetch answers
     const { data: answers, error: aErr } = await supabase

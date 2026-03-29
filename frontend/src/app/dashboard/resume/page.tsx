@@ -638,6 +638,15 @@ export default function ResumePage() {
         const result = await uploadAndAnalyseResume(formData)
         setProgress(100)
         await new Promise(r => setTimeout(r, 400))
+        if (result.error === 'RATE_LIMIT_EXCEEDED') {
+            toast.error("You've used your 2 resume scans for today. Resets at midnight.", {
+                description: "Focus on applying with your current optimized resume today!",
+                duration: 5000,
+            })
+            setAnalysing(false); setStep(0); setProgress(0)
+            return
+        }
+
         if (result.error) {
             toast.error(result.error)
             setAnalysing(false); setStep(0); setProgress(0)

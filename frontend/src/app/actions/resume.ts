@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
 
@@ -192,6 +193,12 @@ Return ONLY valid JSON, no markdown, no code fences:
 export async function uploadAndAnalyseResume(formData: FormData) {
     const user = await getAuthUser()
     if (!user) return { error: 'Not authenticated' }
+
+    // ── Rate Limit Check ──────────────────────────────────────────────────────
+    const { allowed } = await checkRateLimit(user.id, 'resume')
+    if (!allowed) {
+        return { error: 'RATE_LIMIT_EXCEEDED' }
+    }
 
     const file = formData.get('resume') as File
     if (!file) return { error: 'No file provided' }

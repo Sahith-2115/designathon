@@ -7,6 +7,7 @@ import { scoreUserMessage } from '@/lib/negotiation-scorer'
 import { createNegotiationSession, sendNegotiationMessage, analyseNegotiation } from '@/app/actions/negotiate'
 import { ChevronRight, ArrowRight, TrendingUp, HelpCircle, User, Bot, Loader2, Award, Zap, AlertTriangle, MessageSquare, CheckCircle2, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 
 type ModelState = 'setup' | 'negotiating' | 'analysing' | 'results'
 
@@ -91,7 +92,7 @@ export default function NegotiatePage() {
         setSessionId(session.id)
         setInitialOffer(offer)
         
-        const openingResponse = await sendNegotiationMessage(
+        const res = await sendNegotiationMessage(
             session.id,
             "START_NEGOTIATION",
             [],
@@ -104,6 +105,18 @@ export default function NegotiatePage() {
                 isOpening: true
             }
         )
+
+        if (res.error === 'RATE_LIMIT_EXCEEDED') {
+            toast.error("Daily limit for negotiation simulator reached.", {
+                description: "You've used all 6 negotiation messages for today.",
+                duration: 5000,
+            })
+            setPageState('setup')
+            setSending(false)
+            return
+        }
+        
+        const openingResponse = res.data || ""
         
         setMessages([{ role: 'manager', content: openingResponse }])
         console.log("First message set:", openingResponse)
@@ -128,7 +141,7 @@ export default function NegotiatePage() {
         setSending(true)
 
         try {
-            const managerResponse = await sendNegotiationMessage(
+            const res = await sendNegotiationMessage(
                 sessionId,
                 userMsg,
                 messages,
@@ -140,6 +153,16 @@ export default function NegotiatePage() {
                     initialOffer: initialOffer
                 }
             )
+
+            if (res.error === 'RATE_LIMIT_EXCEEDED') {
+                toast.error("You've used all 6 negotiation messages for today. Resets at midnight.", {
+                    duration: 5000,
+                })
+                setSending(false)
+                return
+            }
+
+            const managerResponse = res.data || ""
             setMessages([...newHistory, { role: 'manager', content: managerResponse }])
         } catch (e) {
             console.error(e)
