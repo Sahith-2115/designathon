@@ -25,7 +25,8 @@ export async function saveAssessmentScores(payload: {
     })
 
     if (assessmentError) {
-        return { success: false, error: assessmentError.message }
+        console.error('[saveAssessmentScores] error:', assessmentError)
+        return { success: false, error: "Something went wrong. Please try again." }
     }
 
     // 2. Update today's progress_snapshot with the new confidence score

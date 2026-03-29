@@ -41,7 +41,10 @@ export async function getInterviewQuestions(mode: 'standard' | 'gap_drill') {
             .eq('category', 'career_gap')
             .in('difficulty', ['hard', 'medium'])
             .limit(3)
-        if (error) return { error: error.message, data: null }
+        if (error) {
+            console.error('[getInterviewSessions] error:', error)
+            return { error: "Something went wrong. Please try again.", data: null }
+        }
         return { data, error: null }
     }
 
@@ -74,7 +77,10 @@ export async function createInterviewSession(mode: 'standard' | 'gap_drill', tar
         .select()
         .single()
 
-    if (error) return { error: error.message, data: null }
+    if (error) {
+        console.error('[createInterviewSession] error:', error)
+        return { error: "Something went wrong. Please try again.", data: null }
+    }
     return { data, error: null }
 }
 
@@ -125,8 +131,8 @@ export async function saveInterviewAnswer(
     console.log("Answer insert error:", error)
 
     if (error) {
-        console.error("FAILED TO SAVE ANSWER:", error.message)
-        return { error: error.message }
+        console.error("[saveInterviewAnswer] FAILED TO SAVE ANSWER:", error)
+        return { error: "Something went wrong. Please try again." }
     }
     
     return { error: null }
@@ -234,8 +240,8 @@ Return ONLY valid JSON, no markdown, no code fences:
             .replace(/^```json\n?/, '').replace(/\n?```$/, '')
         aiResult = JSON.parse(text)
     } catch (e: any) {
-        console.error('Gemini error:', e)
-        return { error: 'AI analysis failed. Please try again.', data: null }
+        console.error('[analyseInterview] Gemini error:', e)
+        return { error: 'Something went wrong. Please try again.', data: null }
     }
 
     // Calculate blended scores
@@ -281,7 +287,8 @@ Return ONLY valid JSON, no markdown, no code fences:
 
     if (fbErr) {
         console.error("Feedback error details:", JSON.stringify(fbErr))
-        return { error: `Failed to save feedback: ${fbErr.message}`, data: null }
+        console.error('[analyseInterview] Failed to save feedback:', fbErr)
+        return { error: "Something went wrong. Please try again.", data: null }
     }
 
     // Update session
@@ -312,7 +319,10 @@ export async function getInterviewSessions() {
         .eq('status', 'completed')
         .order('created_at', { ascending: false })
 
-    if (error) return { data: [], error: error.message }
+    if (error) {
+        console.error('[getInterviewQuestions] error:', error)
+        return { data: [], error: "Something went wrong. Please try again." }
+    }
     return { data: data || [], error: null }
 }
 
@@ -332,7 +342,10 @@ export async function deleteInterviewSession(sessionId: string) {
         .eq('id', sessionId)
         .eq('user_id', user.id)
 
-    if (error) return { error: error.message }
+    if (error) {
+        console.error('[deleteInterviewSession] error:', error)
+        return { error: "Something went wrong. Please try again." }
+    }
     return { error: null }
 }
 
@@ -350,7 +363,10 @@ export async function getSessionFeedback(sessionId: string) {
         .eq('user_id', user.id)
         .single()
 
-    if (error) return { data: null, error: error.message }
+    if (error) {
+        console.error('[getLatestInterviewAnalysis] Supabase error:', error)
+        return { data: null, error: "Something went wrong. Please try again." }
+    }
     return { data, error: null }
 }
 
@@ -369,6 +385,9 @@ export async function addNextStepToRoadmap(step: string) {
         status: 'pending',
         course_url: null,
     })
-    if (error) return { error: error.message }
+    if (error) {
+        console.error('[addNextStepToRoadmap] Supabase error:', error)
+        return { error: "Something went wrong. Please try again." }
+    }
     return { error: null }
 }

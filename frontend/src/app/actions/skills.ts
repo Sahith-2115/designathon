@@ -72,15 +72,16 @@ Rules:
         const result = await model.generateContent(prompt)
         text = result.response.text().trim().replace(/^```json\n?/, '').replace(/\n?```$/, '')
     } catch (error: any) {
-        console.error("Gemini API error in skills action:", error.message)
-        return { error: 'AI analysis failed. Please try again in a few minutes.' }
+        console.error("[runGapAnalysis] Gemini API error:", error)
+        return { error: 'Something went wrong. Please try again.' }
     }
 
     let report: GapReportResponse
     try {
         report = JSON.parse(text) as GapReportResponse
-    } catch {
-        return { error: 'AI returned invalid JSON. Please try again.' }
+    } catch (err) {
+        console.error("[runGapAnalysis] JSON parse error:", err)
+        return { error: 'Something went wrong. Please try again.' }
     }
 
     // Upsert into skill_gap_reports (service role to bypass RLS for insert)
@@ -99,7 +100,10 @@ Rules:
         transferable_skills: report.transferable_skills,
     }).select().single()
 
-    if (saveErr) return { error: saveErr.message }
+    if (saveErr) {
+        console.error('[runGapAnalysis] save error:', saveErr)
+        return { error: "Something went wrong. Please try again." }
+    }
 
     revalidatePath('/dashboard/skills')
     return { data: saved }
@@ -126,7 +130,10 @@ export async function updateSkillProficiency(input: z.infer<typeof updateSkillSc
         .eq('id', parsed.data.skillId)
         .eq('user_id', user.id)
 
-    if (error) return { error: error.message }
+    if (error) {
+        console.error('[updateSkillProficiency] error:', error)
+        return { error: "Something went wrong. Please try again." }
+    }
     revalidatePath('/dashboard/skills')
     return { success: true }
 }

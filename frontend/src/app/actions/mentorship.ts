@@ -12,7 +12,9 @@ export async function bookSession(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   
-  if (!user) throw new Error('Not authenticated')
+  if (!user) {
+    return { error: 'Not authenticated' }
+  }
 
   const { data: session, error: sessionError } = await supabase
     .from('mentor_sessions')
@@ -27,7 +29,10 @@ export async function bookSession(
     .select()
     .single()
 
-  if (sessionError) throw sessionError
+  if (sessionError) {
+    console.error('[bookSession] session error:', sessionError)
+    return { error: "Something went wrong. Please try again." }
+  }
 
   // Increment session count
   const { error: mentorError } = await supabase.rpc('increment_mentor_sessions', {
@@ -55,7 +60,10 @@ export async function cancelSession(sessionId: string) {
     .update({ status: 'cancelled' })
     .eq('id', sessionId)
 
-  if (error) throw error
+  if (error) {
+    console.error('[cancelSession] error:', error)
+    return { error: "Something went wrong. Please try again." }
+  }
 
   revalidatePath('/dashboard/mentorship/sessions')
   revalidatePath('/dashboard')

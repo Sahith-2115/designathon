@@ -239,8 +239,8 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         })
 
     if (uploadError) {
-        console.error('Storage upload error:', uploadError.message)
-        return { error: `Upload failed: ${uploadError.message}` }
+        console.error('[uploadAndAnalyseResume] Storage upload error:', uploadError)
+        return { error: "Something went wrong. Please try again." }
     }
 
     const { data: signedUrlData, error: signedUrlError } = await supabase.storage
@@ -254,8 +254,8 @@ export async function uploadAndAnalyseResume(formData: FormData) {
     try {
         resumeText = await extractText(buffer, isPdf ? 'pdf' : 'docx')
     } catch (e: any) {
-        console.error('Text extraction error on file processing.')
-        return { error: 'Could not extract text from file. Please ensure the file is not password-protected.' }
+        console.error('[uploadAndAnalyseResume] Text extraction error:', e)
+        return { error: 'Something went wrong. Please try again.' }
     }
 
     if (!resumeText || resumeText.trim().length < 50) {
@@ -276,8 +276,8 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         console.log("Resume text extracted, length:", sanitizedText.length, "characters")
         analysis = await analyseWithGemini(sanitizedText, profile)
     } catch (e: any) {
-        console.error('Gemini analysis error during processing.')
-        return { error: 'AI analysis failed. Please try again in a few moments.' }
+        console.error('[uploadAndAnalyseResume] Gemini analysis error:', e)
+        return { error: 'Something went wrong. Please try again.' }
     }
 
     // Save to DB
@@ -295,8 +295,8 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         .single()
 
     if (dbError) {
-        console.error('DB save error:', dbError.message)
-        return { error: 'Analysis complete but failed to save results.' }
+        console.error('[uploadAndAnalyseResume] DB save error:', dbError)
+        return { error: 'Something went wrong. Please try again.' }
     }
 
     // Security: Immediately delete the file from Supabase Storage
@@ -306,7 +306,7 @@ export async function uploadAndAnalyseResume(formData: FormData) {
         .remove([storagePath])
 
     if (deleteError) {
-        console.error("Failed to delete resume file:", deleteError.message)
+        console.error("[uploadAndAnalyseResume] Failed to delete resume file:", deleteError)
         // Non-critical, scheduled cleanup will catch it
     } else {
         // Update to set file_url to null after successful deletion

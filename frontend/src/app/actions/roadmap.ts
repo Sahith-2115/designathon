@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 export async function updateWeekStatus(learningPathId: string, newStatus: string) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     const { error } = await supabase
         .from('learning_paths')
@@ -14,7 +14,10 @@ export async function updateWeekStatus(learningPathId: string, newStatus: string
         .eq('id', learningPathId)
         .eq('user_id', user.id)
 
-    if (error) throw error
+    if (error) {
+        console.error('[updateWeekStatus] error:', error)
+        return { error: 'Something went wrong. Please try again.' }
+    }
 
     // Update progress snapshots
     await updateRoadmapCompletion(user.id)
@@ -26,7 +29,7 @@ export async function updateWeekStatus(learningPathId: string, newStatus: string
 export async function addSkillToRoadmap(skillName: string) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     // 1. Check if already exists
     const { data: existing } = await supabase
@@ -61,7 +64,10 @@ export async function addSkillToRoadmap(skillName: string) {
             status: 'pending'
         })
 
-    if (error) throw error
+    if (error) {
+        console.error('[addSkillToRoadmap] error:', error)
+        return { error: 'Something went wrong. Please try again.' }
+    }
 
     await updateRoadmapCompletion(user.id)
     
@@ -111,7 +117,7 @@ async function updateRoadmapCompletion(userId: string) {
 export async function triggerRoadmapGeneration() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     // In a real app, we might check if they have a gap report
     // For this demo, we'll manually emit the event that trigger the generator

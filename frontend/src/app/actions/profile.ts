@@ -76,7 +76,8 @@ export async function saveProfile(payload: ProfilePayload) {
     })
 
     if (profileError) {
-        return { error: `Could not save profile: ${profileError.message}` }
+        console.error('[saveProfile] error:', profileError)
+        return { error: "Something went wrong. Please try again." }
     }
 
     // Insert pre-break skills
@@ -94,7 +95,7 @@ export async function saveProfile(payload: ProfilePayload) {
             .insert(skillRows)
 
         if (skillsError) {
-            console.error('Skills insert error:', skillsError.message)
+            console.error('[saveProfile] skills insert error:', skillsError)
             // Non-fatal — continue
         }
     }

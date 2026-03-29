@@ -44,7 +44,8 @@ export async function generateMatchExplanation(jobId: string, userId: string) {
         const result = await model.generateContent(prompt)
         return { success: true, explanation: result.response.text().trim() }
     } catch (e: any) {
-        return { success: false, error: e.message }
+        console.error('[generateMatchExplanation] error:', e)
+        return { success: false, error: "Something went wrong. Please try again." }
     }
 }
 
@@ -60,7 +61,10 @@ export async function updateApplicationStatus(applicationId: string, status: str
         .eq('id', applicationId)
         .eq('user_id', user.id)
 
-    if (error) return { success: false, error: error.message }
+    if (error) {
+        console.error('[updateApplicationStatus] error:', error)
+        return { success: false, error: "Something went wrong. Please try again." }
+    }
     return { success: true }
 }
 
@@ -94,7 +98,10 @@ export async function saveJob(jobId: string) {
         match_score: null // Manual save, not algorithmically scored
     })
 
-    if (error) return { success: false, error: error.message }
+    if (error) {
+        console.error('[saveJob] error:', error)
+        return { success: false, error: "Something went wrong. Please try again." }
+    }
     return { success: true }
 }
 
@@ -133,6 +140,7 @@ export async function searchJobs(query: string) {
         return { success: true, jobs: matches }
 
     } catch (e: any) {
-        return { success: false, error: e.message }
+        console.error('[searchJobs] error:', e)
+        return { success: false, error: "Something went wrong. Please try again." }
     }
 }

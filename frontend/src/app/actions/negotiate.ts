@@ -30,7 +30,7 @@ export async function createNegotiationSession(data: {
     user_target: number;
 }) {
     const user = await getAuthUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -48,7 +48,10 @@ export async function createNegotiationSession(data: {
         .select()
         .single()
 
-    if (error) throw new Error(error.message)
+    if (error) {
+        console.error('[createNegotiationSession] error:', error)
+        return { error: 'Something went wrong. Please try again.' }
+    }
     return session
 }
 
@@ -66,7 +69,7 @@ export async function sendNegotiationMessage(
     }
 ) {
     const user = await getAuthUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -198,7 +201,7 @@ export async function analyseNegotiation(sessionId: string, context: {
     messages: { role: 'user' | 'manager', content: string }[]
 }) {
     const user = await getAuthUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -246,37 +249,43 @@ Return ONLY valid JSON:
   "next_practice_focus": "<one specific thing to practice in the next session>"
 }`
 
-    const result = await model.generateContent(prompt)
-    const text = result.response.text().trim().replace(/^```json\n?/, '').replace(/\n?```$/, '')
-    const analysis: CoachingReport = JSON.parse(text)
+    try {
+        const result = await model.generateContent(prompt)
+        const text = result.response.text().trim().replace(/^```json\n?/, '').replace(/\n?```$/, '')
+        const analysis: CoachingReport = JSON.parse(text)
 
-    // Save analysis and mark complete
-    const { data: updated } = await supabase
-        .from('negotiation_sessions')
-        .update({
-            status: 'completed',
-            ended_at: new Date().toISOString(),
-            final_outcome: context.finalOutcome,
-            outcome_type: analysis.outcome_assessment,
-            overall_score: analysis.overall_score,
-            anchoring_score: analysis.anchoring_score,
-            confidence_score: analysis.confidence_score,
-            strategy_score: analysis.strategy_score,
-            // You can optionally store the full json report in another column if you want, 
-            // but the instructions had `overall_score` etc. To avoid altering schema right here, we will store the raw JSON in a new "report" field, wait, the schema we created did not contain a `report` column.
-            // Let's store the raw feedback directly inside a `coach_report` field — wait, I'll just pack the report inside `messages` as a special role, or just return it to the client. The instructions say "Return ONLY valid JSON..." but doesn't specify saving the report array elements specifically. 
-        })
-        .eq('id', sessionId)
-        .eq('user_id', user.id)
-        .select()
-        .single()
+        // Save analysis and mark complete
+        const { error: updateError } = await supabase
+            .from('negotiation_sessions')
+            .update({
+                status: 'completed',
+                ended_at: new Date().toISOString(),
+                final_outcome: context.finalOutcome,
+                outcome_type: analysis.outcome_assessment,
+                overall_score: analysis.overall_score,
+                anchoring_score: analysis.anchoring_score,
+                confidence_score: analysis.confidence_score,
+                strategy_score: analysis.strategy_score,
+            })
+            .eq('id', sessionId)
+            .eq('user_id', user.id)
 
-    return analysis as CoachingReport
+        if (updateError) {
+            console.error('[analyseNegotiation] update error:', updateError)
+            // Still return analysis even if save fails, but client might need to know? 
+            // Better to return it but log the save error.
+        }
+
+        return analysis as CoachingReport
+    } catch (err) {
+        console.error('[analyseNegotiation] analysis error:', err)
+        return { error: 'Something went wrong. Please try again.' } as any
+    }
 }
 
 export async function deleteNegotiationSession(sessionId: string) {
     const user = await getAuthUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!user) return { error: 'Unauthorized' }
 
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -291,6 +300,9 @@ export async function deleteNegotiationSession(sessionId: string) {
         .eq('id', sessionId)
         .eq('user_id', user.id)
 
-    if (error) throw new Error(error.message)
+    if (error) {
+        console.error('[deleteNegotiationSession] error:', error)
+        return { error: 'Something went wrong. Please try again.' }
+    }
     return { success: true }
 }
